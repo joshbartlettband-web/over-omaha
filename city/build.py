@@ -22,8 +22,13 @@ HOME = (41.2565, -95.9345, 285.0)
 CH, NX, NY, TEX = 640, 8, 9, 2048               # chunk size in metres, grid, texture pixels
 UTM = 'EPSG:26915'
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); REP = {}
-wgs = pyproj.Transformer.from_crs(26915, 4326, always_xy=True)
-ll = pyproj.Transformer.from_crs(4326, 26915, always_xy=True)
+# Plain UTM maths. NAD83 and WGS84 differ by about a metre here, which does not matter for flying.
+class Utm:
+    p = pyproj.Proj('+proj=utm +zone=15 +ellps=GRS80 +units=m')
+    def __init__(s, inv): s.inv = inv
+    def transform(s, x, y): return s.p(x, y, inverse=s.inv)
+wgs, ll = Utm(True), Utm(False)
+print('origin check', ll.transform(-95.935, 41.260), flush=True)
 cx, cy = ll.transform(-95.935, 41.260)
 X0, Y1 = round(cx - NX * CH / 2), round(cy + NY * CH / 2)   # north-west corner
 X1, Y0 = X0 + NX * CH, Y1 - NY * CH
