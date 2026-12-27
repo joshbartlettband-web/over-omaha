@@ -12,6 +12,12 @@ You need a map key: a free Cesium ion access token (https://ion.cesium.com) or a
 
 `npm test` flies a stand-in city on a simulated phone and Quest 2. It needs Chrome at `/usr/bin/google-chrome`.
 
-City imagery comes from Google Photorealistic 3D Tiles, drawn with three.js and 3d-tiles-renderer.
+## The city model
+
+`city/build.py` on the `city-data` branch builds downtown from public data: USDA NAIP aerial photos and USGS 3DEP lidar (public domain) and OpenStreetMap (ODbL). GitHub runs it when that branch changes and saves the result to the `city-build` branch. Publishing the site picks it up. To publish a new model, re-run "Publish site".
+
+The Google map is only ever streamed live. None of it is stored or used to make the model.
+
+The live city imagery comes from Google Photorealistic 3D Tiles, drawn with three.js and 3d-tiles-renderer.
 
 Time of day, picture settings and haze distance are the `TIMES` and `PICTURE` tables near the top of `src/main.js`.

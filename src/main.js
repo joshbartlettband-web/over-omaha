@@ -1,10 +1,11 @@
 import { isPhone } from './pair.js';
 import * as THREE from 'three';
+import { createCity, CITY_CREDIT, RING } from './city.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { TilesRenderer, Scheduler } from '3d-tiles-renderer';
 import { CesiumIonAuthPlugin, GoogleCloudAuthPlugin } from '3d-tiles-renderer/core/plugins';
-import { GLTFExtensionsPlugin, ReorientationPlugin, TileCompressionPlugin, UnloadTilesPlugin } from '3d-tiles-renderer/plugins';
+import { SphereRegion, LoadRegionPlugin, GLTFExtensionsPlugin, ReorientationPlugin, TileCompressionPlugin, UnloadTilesPlugin } from '3d-tiles-renderer/plugins';
 import dracoJs from 'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js.txt';
 import dracoWasm from 'three/examples/jsm/libs/draco/gltf/draco_decoder.wasm';
 
@@ -38,17 +39,17 @@ const canvas = renderer.domElement;
 
 // Picture settings. "err" is the range of map detail the frame rate governor may use: lower is sharper.
 const PICTURE = {
-  smooth: { scale: .9, foveation: 1, near: 700, far: 4400, err: [26, 90], aniso: 2 },
-  sharp: { scale: 1.1, foveation: .6, near: 1100, far: 6200, err: [16, 64], aniso: 4 },
+  smooth: { scale: .9, foveation: 1, near: 700, far: 4400, ring: 700, err: [26, 90], aniso: 2 },
+  sharp: { scale: 1.1, foveation: .6, near: 1100, far: 6200, ring: 950, err: [16, 64], aniso: 4 },
 };
 // Times of day. "tint" and "sat" grade the map photos, "lit" adds light and shade from the sun's side.
 const C = h => new THREE.Color(h), sunAt = (az, el) => new THREE.Vector3(-Math.sin(az * rad) * Math.cos(el * rad), Math.sin(el * rad), Math.cos(az * rad) * Math.cos(el * rad));
 const TIMES = {
-  golden: { name: 'Golden hour', sun: sunAt(262, 9), haze: C('#e9bd92'), zen: C('#5681ad'), glow: C('#ff9d4a'), tint: new THREE.Vector3(1.16, .98, .8), sat: 1.08, lit: .55, cloud: C('#ffe2c4'), shade: C('#b58f93'), wing: C('#ffe9cf') },
-  day: { name: 'Midday', sun: sunAt(200, 52), haze: C('#c4d8e4'), zen: C('#3f82ba'), glow: C('#3a3a30'), tint: new THREE.Vector3(1.03, 1.02, 1), sat: 1.1, lit: .2, cloud: C('#ffffff'), shade: C('#b9c8d6'), wing: C('#ffffff') },
-  dusk: { name: 'Dusk', sun: sunAt(250, 1), haze: C('#b58a9c'), zen: C('#232f5c'), glow: C('#e2683c'), tint: new THREE.Vector3(.66, .62, .82), sat: .92, lit: .3, cloud: C('#d9a0a0'), shade: C('#5c5a80'), wing: C('#b9a7bd') },
+  golden: { name: 'Golden hour', sun: sunAt(262, 9), haze: C('#e9bd92'), zen: C('#5681ad'), glow: C('#ff9d4a'), tint: new THREE.Vector3(1.16, .98, .8), sat: 1.08, lit: .55, night: .28, cloud: C('#ffe2c4'), shade: C('#b58f93'), wing: C('#ffe9cf') },
+  day: { name: 'Midday', sun: sunAt(200, 52), haze: C('#c4d8e4'), zen: C('#3f82ba'), glow: C('#3a3a30'), tint: new THREE.Vector3(1.03, 1.02, 1), sat: 1.1, lit: .2, night: 0, cloud: C('#ffffff'), shade: C('#b9c8d6'), wing: C('#ffffff') },
+  dusk: { name: 'Dusk', sun: sunAt(250, 1), haze: C('#b58a9c'), zen: C('#232f5c'), glow: C('#e2683c'), tint: new THREE.Vector3(.66, .62, .82), sat: .92, lit: .3, night: 1, cloud: C('#d9a0a0'), shade: C('#5c5a80'), wing: C('#b9a7bd') },
 };
-const G = { uSun: { value: new THREE.Vector3() }, uHaze: { value: C('#fff') }, uZen: { value: C('#fff') }, uGlow: { value: C('#fff') }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uLit: { value: 0 }, uNear: { value: 700 }, uFar: { value: 4400 } };
+const G = { uSun: { value: new THREE.Vector3() }, uHaze: { value: C('#fff') }, uZen: { value: C('#fff') }, uGlow: { value: C('#fff') }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uLit: { value: 0 }, uNear: { value: 700 }, uFar: { value: 4400 }, uEye: { value: new THREE.Vector3() }, uRing: { value: 1e6 } };
 // The haze that hides distant map pieces is the same colour as the sky behind it, so nothing pops at the edge.
 const AIR = `uniform vec3 uSun,uHaze,uZen,uGlow,uTint;uniform float uSat,uLit,uNear,uFar;
 vec3 horizon(vec3 d){float s=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(uSun.x,0.,uSun.z))),0.);s*=s;s*=s;return uHaze+uGlow*.3*s;}`;
@@ -74,19 +75,21 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), new THREE.Shad
 sky.renderOrder = -10; sky.frustumCulled = false; rig.add(sky);
 
 // Adds the haze, colour grade and side light to a map material.
+let blend = false;                              // Google near you, our own model beyond
 function air(m) {
   m.fog = false;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, G);
     sh.vertexShader = 'varying vec3 vAir;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvAir=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;');
-    sh.fragmentShader = 'varying vec3 vAir;\n' + AIR + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    sh.fragmentShader = 'varying vec3 vAir;\n' + AIR + (blend ? RING : '') + sh.fragmentShader.replace('#include <opaque_fragment>', `
+      ${blend ? 'if(past(vAir)>=grain())discard;' : ''}
       float far01=smoothstep(uNear,uFar,length(vAir));
       vec3 nrm=normalize(cross(dFdx(vAir),dFdy(vAir)));
       outgoingLight=mix(vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),outgoingLight,uSat)*uTint*(1.+uLit*(dot(nrm,uSun)*.8-.1));
       outgoingLight=mix(outgoingLight,horizon(vAir),far01);
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'air';
+  const key = blend ? 'air ring' : 'air'; m.customProgramCacheKey = () => key;
   return m;
 }
 
@@ -231,10 +234,11 @@ const HELP = ['Right stick: turn, climb, dive', 'Left stick: faster, slower, sli
 const fpsP = panel(1024, 72, .0013, 62); fpsP.m.position.set(0, .62, -2.2);
 
 /* ---------- time of day and picture ---------- */
+const city = createCity({ scene, renderer, G, AIR });
 let timeKey = 'golden', pic = PICTURE.smooth;
 function setTime(k) {
   timeKey = TIMES[k] ? k : 'golden'; const t = TIMES[timeKey];
-  G.uSun.value.copy(t.sun); G.uHaze.value.copy(t.haze); G.uZen.value.copy(t.zen); G.uGlow.value.copy(t.glow); G.uTint.value.copy(t.tint); G.uSat.value = t.sat; G.uLit.value = t.lit;
+  G.uSun.value.copy(t.sun); G.uHaze.value.copy(t.haze); G.uZen.value.copy(t.zen); G.uGlow.value.copy(t.glow); G.uTint.value.copy(t.tint); G.uSat.value = t.sat; G.uLit.value = t.lit; city.U.uNight.value = t.night;
   clouds.material.uniforms.lit.value.copy(t.cloud); clouds.material.uniforms.shade.value.copy(t.shade); wingMat.color.copy(t.wing); skinMat.color.copy(t.wing);
   $('time').value = timeKey; store.set('over-omaha-time', timeKey);
 }
@@ -243,13 +247,13 @@ function nextTime() { const k = Object.keys(TIMES); setTime(k[(k.indexOf(timeKey
 let credText = '';
 function credits() {
   const parts = (tiles?.getAttributions() ?? []).filter(a => a.type === 'string' && a.value).map(a => a.value);
-  const src = S.ion ? 'Cesium ion' : '';
-  const t = [src, ...parts].filter(Boolean).join('; ');
+  const src = tiles && S.ion ? 'Cesium ion' : '', ours = city.group.visible ? (tiles ? 'Distant city: ' : '') + CITY_CREDIT : '', title = tiles ? 'Google Maps' : 'Public map data';
+  const t = [src, ...parts, ours].filter(Boolean).join('; ');
   if (t === credText) return; credText = t;
-  $('cred').innerHTML = '<b>Google Maps</b>'; $('cred').append(t);
+  $('cred').innerHTML = `<b>${title}</b>`; $('cred').append(t);
   credP.draw((g, w) => {
     g.shadowColor = 'rgba(18,40,58,.9)'; g.shadowBlur = 9;
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 42px ${FONT}`; g.fillText('Google Maps', w / 2, 50);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 42px ${FONT}`; g.fillText(title, w / 2, 50);
     g.font = `400 24px ${FONT}`;
     let a = t, b = ''; while (g.measureText(a).width > w - 50 && a.includes(' ')) { const i = a.lastIndexOf(' '); b = a.slice(i) + b; a = a.slice(0, i); }
     g.fillText(a, w / 2, 84); g.fillText(b.trim(), w / 2, 114, w - 40);
@@ -266,6 +270,7 @@ let tiles = null, liveKey = '';
 const line = [];
 const oneAtATime = () => ({ name: 'ONE_AT_A_TIME', processTileModel: model => new Promise(done => line.push({ model, done })) });
 function unpack() {
+  if (!line.length) city.upload();
   for (let n = S.hold || !S.flying ? 6 : 1; n > 0 && line.length; n--) {
     const { model, done } = line.shift();
     model.traverse(o => {
@@ -281,9 +286,13 @@ const draco = new DRACOLoader();
 draco.setDecoderPath({ js: URL.createObjectURL(new Blob([dracoJs], { type: 'text/javascript' })), wasm: URL.createObjectURL(new Blob([dracoWasm], { type: 'application/wasm' })) });
 draco.setWorkerLimit(2);
 
+// Google sends rough shapes for distant buildings. This asks for the tall ones downtown in better detail from anywhere in view.
+class Towers extends SphereRegion { intersectsTile(v) { return !blend && rig.position.distanceTo(this.sphere.center) < G.uFar.value + 300 && super.intersectsTile(v); } }
+const towers = new Towers({ sphere: new THREE.Sphere(toLocal(41.2590, -95.9374).setY(110), 400), errorTarget: 9 });
+function closeMap() { if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; liveKey = ''; credText = ''; } }
 function openMap(key) {
   if (tiles && key === liveKey) return;
-  if (tiles) { scene.remove(tiles.group); tiles.dispose(); }
+  closeMap();
   liveKey = key; S.ion = !/^AIza/.test(key);
   tiles = new TilesRenderer();
   tiles.registerPlugin(S.ion
@@ -292,6 +301,7 @@ function openMap(key) {
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new ReorientationPlugin({ lat: HOME.lat * rad, lon: HOME.lon * rad, height: HOME.h }));
   tiles.registerPlugin(new TileCompressionPlugin({ disableMipmaps: false, compressPosition: true }));
+  tiles.registerPlugin(new LoadRegionPlugin({ regions: [towers] }));
   tiles.registerPlugin(oneAtATime());
   tiles.registerPlugin(new UnloadTilesPlugin({ delay: 1500 }));
   tiles.lruCache.minBytesSize = 180e6; tiles.lruCache.maxBytesSize = 280e6;
@@ -309,7 +319,7 @@ function mapFailed(err) {
   land(code === '429' ? 'The map service is over its limit right now. Wait a few minutes and try again.'
     : code ? 'The map service did not accept that key. Check that you copied all of it.'
     : 'Could not reach the map service. Check the connection and try again.');
-  if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; liveKey = ''; }
+  closeMap();
 }
 
 const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
@@ -321,13 +331,15 @@ function toLocal(lat, lon, out) {          // metres: x west, y up, z north of d
 const spots = PLACES.map(p => toLocal(p[1], p[2]));
 const forward = (h, out) => out.set(-Math.sin(h * rad), 0, Math.cos(h * rad));
 
-function goTo(i) {
-  S.place = (i + PLACES.length) % PLACES.length;
+const reachable = i => S.mode !== 'model' || !city.ready || city.edge(spots[i].x, spots[i].z) > 150;   // the model covers only part of the metro so far
+function goTo(i, step = 1) {
+  const n = PLACES.length; i = (i + n) % n; for (let k = 0; k < n && !reachable(i); k++) i = (i + step + n) % n;
+  S.place = i;
   S.pending = true; S.near = S.place;
 }
 function arrive() {
   const p = PLACES[S.place];
-  S.pending = false; S.hold = true; S.holdT = 0; S.quiet = 0; S.agl = p[3];
+  S.pending = false; S.hold = true; S.holdT = 0; S.holdAt = 0; S.quiet = 0; S.agl = p[3];
   S.heading = p[4]; S.speed = 0; S.climb = 0; S.yawRate = 0; S.slide = 0;
   forward(S.heading, dir);
   rig.position.copy(spots[S.place]).addScaledVector(dir, -p[5]).setY(p[3] + 45);
@@ -341,7 +353,18 @@ function cast(from, d, far) {
   const hits = []; tiles.raycast(ray, hits);
   return hits.length ? hits.reduce((a, b) => a.distance < b.distance ? a : b) : null;
 }
+const gaps = [];
 function feelGround() {
+  if (S.mode !== 'google' && city.ready && city.edge(rig.position.x, rig.position.z) > 30) {
+    const h = city.height(rig.position.x, rig.position.z);
+    // Line the model up with Google's ground height by comparing the two now and then.
+    if (S.mode === 'both' && tiles && h !== null && performance.now() > (S.gapT ?? 0)) {
+      S.gapT = performance.now() + (gaps.length < 9 ? 250 : 2500); const a = rig.position.x + (Math.random() - .5) * 260, b = rig.position.z + (Math.random() - .5) * 260, m = city.height(a, b), hit = cast(tmp.set(a, 1500, b), DOWN, 3000);
+      if (hit && m !== null && Math.abs(hit.point.y - m) < 25) { gaps.push(hit.point.y - (m - city.offset)); if (gaps.length > 25) gaps.shift(); if (gaps.length > 4) city.offset = [...gaps].sort((x, y) => x - y)[gaps.length >> 1]; }
+    }
+    if (h !== null) { S.ground = h; return true; }
+  }
+  if (S.mode === 'model') { S.ground = S.ground || 25; return true; }
   let hit = cast(tmp.copy(rig.position).setY(rig.position.y + 2), DOWN, 4000);
   if (!hit) hit = cast(tmp.copy(rig.position).setY(3000), DOWN, 6000);
   if (hit) { S.ground = hit.point.y; return true; }
@@ -386,7 +409,7 @@ function readInput() {
     const tap = (i, fn) => { const id = src.handedness + i, on = !!gp.buttons[i]?.pressed; if (on && !was[id]) fn(); was[id] = on; };
     if (R) { inp.turn += x; inp.climb -= y; inp.fast = Math.max(inp.fast, b(0)); }
     else { inp.slide += x; inp.speed -= y; inp.hover = Math.max(inp.hover, b(0)); }
-    tap(4, () => goTo(S.place + (R ? 1 : -1)));
+    tap(4, () => goTo(S.place + (R ? 1 : -1), R ? 1 : -1));
     tap(5, () => { if (R) nextTime(); else { S.help = !S.help; S.help ? say(HELP, 600) : say('', 0); } });
     tap(3, () => { if (R) { S.snap = !S.snap; say(S.snap ? 'Stepped turning' : 'Smooth turning', 2); } else S.fps = !S.fps; });
   }
@@ -412,10 +435,10 @@ function step(dt) {
   readInput();
   if (S.pending) { S.fade = Math.min(1, S.fade + dt * 2.5); if (S.fade >= 1) arrive(); }
   else if (S.hold) {
-    S.holdT += dt; S.fade = 1;
-    const st = tiles?.stats, busy = !st || !S.rooted || st.queued + st.downloading + st.parsing > 0;
+    S.holdT += (performance.now() - (S.holdAt || performance.now())) / 1000; S.holdAt = performance.now(); S.fade = 1;
+    const st = tiles?.stats, busy = (S.mode !== 'model' && (!st || !S.rooted || st.queued + st.downloading + st.parsing > 0)) || (S.mode !== 'google' && !S.cityFailed && city.busy(rig.position));
     S.quiet = busy ? 0 : S.quiet + dt;
-    if ((S.quiet > .5 && S.holdT > 1) || (S.rooted && S.holdT > 14)) {
+    if ((S.quiet > .5 && S.holdT > 1) || ((S.rooted || S.mode === 'model') && S.holdT > 16)) {
       if (feelGround()) rig.position.y = S.ground + S.agl;
       S.hold = false; S.speed = 14; say(PLACES[S.place][0], 4);
       if (!S.helped) { S.helped = true; if (renderer.xr.isPresenting) { S.help = true; say(HELP, 12); } }
@@ -431,13 +454,13 @@ function step(dt) {
   let wantClimb = still ? 0 : inp.climb * (9 + Math.max(S.speed, 12) * .45);
   if (!still) {
     rayT -= dt;
-    if (rayT <= 0 && tiles) {
+    if (rayT <= 0 && (tiles || city.ready)) {
       const low = agl < 230; S.probe = low && !S.probe; rayT = low ? .07 : .3;
       if (!low) S.wall = 0;
       if (S.probe) {
         forward(S.heading, dir).multiplyScalar(Math.max(S.speed, 1)); dir.y = S.climb;
-        const far = clamp(S.speed * 1.4, 26, 160), h = cast(tmp.copy(rig.position), dir.normalize(), far);
-        S.wall = h ? 1 - h.distance / far : 0;
+        const far = clamp(S.speed * 1.4, 26, 160), own = S.mode !== 'google' && city.ready && city.edge(rig.position.x, rig.position.z) > 200, h = own ? city.probe(rig.position, dir.normalize(), far) : cast(tmp.copy(rig.position), dir.normalize(), far)?.distance;
+        S.wall = h != null ? 1 - h / far : 0;
       } else feelGround();
     }
     if (S.wall) { want *= Math.max(0, 1 - S.wall * 1.6); wantClimb = Math.max(wantClimb, S.wall * 34); }
@@ -458,6 +481,10 @@ function step(dt) {
   rig.position.y += S.climb * dt;
   if (!still && rig.position.y < S.ground + 10) rig.position.y = S.ground + 10;
   const out = Math.hypot(rig.position.x, rig.position.z), edge = 23000;
+  if (S.mode === 'model' && city.ready && !still && city.edge(rig.position.x, rig.position.z) < 60) {
+    const f = city.frame, cx = f.nw[0] + f.e[0] * f.W / 2 + f.s[0] * f.H / 2 - rig.position.x, cz = f.nw[1] + f.e[1] * f.W / 2 + f.s[1] * f.H / 2 - rig.position.z, l = Math.hypot(cx, cz), k = (S.speed + 20) * dt;
+    rig.position.x += cx / l * k * 1.5; rig.position.z += cz / l * k * 1.5; if (performance.now() > sayUntil) say('Edge of the model so far', 3);
+  }
   if (out > edge) { rig.position.x *= edge / out; rig.position.z *= edge / out; if (performance.now() > sayUntil) say('Edge of the metro', 3); }
 
   // name places as you pass over them
@@ -499,14 +526,18 @@ function frame(now) {
 
   unpack();
   const agl = Math.max(0, rig.position.y - S.ground), high = 1 + clamp(agl / 900, 0, 1.1);   // see farther from higher up
-  G.uNear.value = damp(G.uNear.value, pic.near * high, 1.5, dt); G.uFar.value = damp(G.uFar.value, pic.far * high, 1.5, dt);
+  const reach = S.mode === 'google' ? 1 : 1.7;            // our own model is light enough to see much farther
+  G.uNear.value = damp(G.uNear.value, pic.near * high * reach, 1.5, dt); G.uFar.value = damp(G.uFar.value, pic.far * high * reach, 1.5, dt); G.uEye.value.copy(rig.position);
+  const inside = city.ready ? city.edge(rig.position.x, rig.position.z) : -1e9, open = 1 - THREE.MathUtils.smoothstep(inside, 150, 1300);
+  G.uRing.value = pic.ring + open * (G.uFar.value + 400);
+  city.group.visible = S.flying && S.mode !== 'google' && city.ready && (S.mode === 'model' || open < .999); city.aniso = pic.aniso; city.update(rig.position, dt, now, pic === PICTURE.sharp);
   clouds.visible = S.flying; clouds.material.uniforms.t.value = now / 1000; clouds.material.uniforms.eye.value.copy(rig.position);
   const dark = S.flying && !S.hold ? clamp(1.15 - agl / 170, 0, 1) * .5 : 0;
   shadow.visible = dark > .01;
   if (shadow.visible) { S.shadeY = Math.abs((S.shadeY ?? S.ground) - S.ground) > 25 ? S.ground : damp(S.shadeY ?? S.ground, S.ground, 8, dt); shadow.position.set(rig.position.x, S.shadeY + .8, rig.position.z); shadow.rotation.y = rig.rotation.y; shadow.scale.setScalar(4 + agl * .06); shadow.material.opacity = dark; }
   if (tiles) tiles.group.visible = S.flying;
   if (tiles && S.flying) {
-    scout.far = ahead.far = G.uFar.value + 50;
+    scout.far = ahead.far = Math.min(G.uFar.value + 50, S.mode === 'both' ? G.uRing.value * 1.25 + 160 : 1e9);
     scout.fov = xr ? 104 : camera.fov + 4; scout.aspect = xr ? 1.05 : camera.aspect; scout.updateProjectionMatrix();
     // In a headset the camera pose arrives inside render(), so this uses the pose from one frame ago.
     camera.matrixWorld.decompose(scout.position, scout.quaternion, tmp); scout.updateMatrixWorld();
@@ -519,8 +550,8 @@ function frame(now) {
       if (errT > 1.2) { errT = 0; const [lo, hi] = pic.err, bad = xr ? 14.9 : 24, good = xr ? 14.2 : 18;
         tiles.errorTarget = clamp(tiles.errorTarget * (frameAvg > bad ? 1.15 : frameAvg < good ? .95 : 1), xr ? lo : lo * .7, hi); } }
     tiles.update();
-    if ((credT -= dt) < 0) { credT = 1; credits(); }
   }
+  if (S.flying && (credT -= dt) < 0) { credT = 1; credits(); }
   const talking = now < sayUntil; if (!talking) { $('say').style.opacity = 0; if (S.help) S.help = false; }
   fpsN++; fpsWorst = Math.max(fpsWorst, real); fpsSum += real;
   if (fpsSum > 1000) {
@@ -539,15 +570,19 @@ PLACES.forEach((p, i) => $('place').add(new Option(p[0], i)));
 $('key').value = store.get('over-omaha-key') ?? '';
 function setPicture(k) { pic = PICTURE[k] ?? PICTURE.smooth; $('pic').value = pic === PICTURE.sharp ? 'sharp' : 'smooth'; store.set('over-omaha-picture', $('pic').value); if (!renderer.xr.isPresenting) { renderer.setPixelRatio(Math.min(devicePixelRatio, pic === PICTURE.sharp ? 2 : 1.5)); resize(); } }
 $('time').onchange = e => setTime(e.target.value); $('pic').onchange = e => setPicture(e.target.value);
+{ const c = store.get('over-omaha-city'); if (c) $('city').value = c; }
 setTime(store.get('over-omaha-time') ?? 'golden'); setPicture(store.get('over-omaha-picture'));
 function takeKey() {
-  const key = $('key').value.trim();
+  store.set('over-omaha-city', $('city').value); const key = $('key').value.trim();
+  if ($('city').value === 'model') { $('msg').textContent = ''; return key || 'none'; }
   if (!key) { $('msg').textContent = 'Paste a map key first. The steps are below.'; document.querySelector('details').open = true; $('key').focus(); return null; }
   $('msg').textContent = ''; store.set('over-omaha-key', key); return key;
 }
 function takeOff(key) {
-  startWind(); openMap(key);
-  tiles.errorTarget = renderer.xr.isPresenting ? pic.err[0] * 1.5 : 22; frameAvg = 14;
+  startWind(); S.mode = $('city').value; const mix = S.mode === 'both'; if (mix !== blend) { closeMap(); blend = mix; } city.blend.value = mix ? 1 : 0; gaps.length = 0; if (S.mode !== 'both') city.offset = 0;
+  if (S.mode === 'model') closeMap(); else openMap(key);
+  S.cityFailed = false; if (S.mode !== 'google') city.load().catch(e => { console.warn(e); S.cityFailed = true; if (S.mode === 'model') land('The city model did not load. Check the connection and try again.'); });
+  if (tiles) tiles.errorTarget = renderer.xr.isPresenting ? pic.err[0] * 1.5 : 22; frameAvg = 14;
   $('start').hidden = true; $('hud').hidden = false; S.flying = true; S.fade = 1; S.near = -1;
   goTo(+$('place').value);
 }
@@ -576,4 +611,4 @@ $('vr').onclick = async () => {
 navigator.xr?.isSessionSupported('immersive-vr').then(ok => { if (ok && !isPhone) $('vr').hidden = false; else $('flat').classList.add('main'); }).catch(() => {});
 if (!navigator.xr) $('flat').classList.add('main');
 document.fonts?.load(`800 40px Overpass`).catch(() => {});
-window.overOmaha = { S, inp, setTime, line, clouds, shadow, rig, camera, renderer, PLACES, spots, get tiles() { return tiles; } };
+window.overOmaha = { S, inp, city, G, setTime, line, clouds, shadow, rig, camera, renderer, PLACES, spots, get tiles() { return tiles; } };

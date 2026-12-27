@@ -5,11 +5,12 @@ async function open(vp,xr){const p=await br.newPage();await p.setViewport(vp);p.
  await p.setRequestInterception(true);p.on('request',q=>{const u=q.url(),H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
  if(u.startsWith('blob:')||u.startsWith('data:'))return q.continue();
  if(u==='https://sim.test/')return q.respond({contentType:'text/html',body:fs.readFileSync('index.html')});
+ if(u.startsWith('https://sim.test/')){const f=(u.includes('/basis/')?'.':(process.env.CITY||'/tmp/none'))+decodeURI(new URL(u).pathname).replace(u.includes('/city/')?'/city':'','');return fs.existsSync(f)?q.respond({body:fs.readFileSync(f)}):q.respond({status:404,body:''})}
  if(u.includes('api.cesium.com')){if(u.includes('bad'))return q.respond({status:401,headers:H,body:'{}'});return q.respond({headers:H,contentType:'application/json',body:JSON.stringify({type:'3DTILES',externalType:'3DTILES',options:{url:'https://tile.googleapis.com/v1/3dtiles/root.json?key=K'}})})}
  if(u.includes('root.json'))return q.respond({headers:H,contentType:'application/json',body:fs.readFileSync('test/root.json')});
  if(u.includes('a.glb'))return q.respond({headers:H,contentType:'model/gltf-binary',body:fs.readFileSync('test/a.glb')});q.abort()});
  if(xr)await p.evaluateOnNewDocument(iwer+`;window.xrd=new IWER.XRDevice(IWER.metaQuest2);xrd.installRuntime({forceInstall:true});xrd.stereoEnabled=true;`);
- await p.goto('https://sim.test/');return p}
+ await p.goto('https://sim.test/');await p.select('#city',process.env.VIEW||'google');return p}
 const st=p=>p.evaluate(()=>{const o=overOmaha,s=o.S;return {pos:o.rig.position.toArray().map(Math.round),ground:+s.ground.toFixed(1),speed:+s.speed.toFixed(1),hd:+s.heading.toFixed(0),hold:s.hold,fade:+s.fade.toFixed(2),vis:o.tiles?.visibleTiles.size,err:o.tiles?.errorTarget,calls:o.renderer.info.render.calls,cred:document.getElementById('cred').innerText}});
 const ready=p=>p.waitForFunction(()=>overOmaha.S.flying&&!overOmaha.S.hold&&!overOmaha.S.pending&&overOmaha.S.fade<.05&&!overOmaha.line.length,{timeout:90000,polling:300});
 const w=ms=>new Promise(r=>setTimeout(r,ms));
