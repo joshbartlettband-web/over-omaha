@@ -48,7 +48,7 @@ async function offer() {                                // phone
     try {
       const iv = crypto.getRandomValues(new Uint8Array(12)), data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await shared(mine, m.pub), new TextEncoder().encode(key));
       await mail(box(code, 'headset'), { to: m.pub, pub, iv: b64(iv), data: b64(data) });
-    } catch (e) { console.warn(e); seen.delete(m.pub); }
+    } catch (e) { console.warn(e); seen.delete(m.pub); if (me === run) note(`The headset asked, but the key could not be sent (${e.message}). Press Get key there again.`); }
   });
   awake();
   later(() => { if (!up) { stop(); note('Could not get a code. Check the connection and try again.'); } }, 15000);
@@ -71,7 +71,7 @@ async function fetchKey() {                            // headset
     } catch (e) { console.warn(e); }
   });
   mail(box(code, 'phone'), { pub }).catch(e => {
-    if (me !== run) return; console.warn(e); stop(); note('Could not connect. Check the headset’s Wi-Fi and try again.');
+    if (me !== run) return; console.warn(e); stop(); note(`Could not reach the relay (${e.message}). Try again in a minute.`);
   });
   later(() => { stop(); note('No answer. Check the digits, and that your phone still shows the code.'); }, 25000);
 }
