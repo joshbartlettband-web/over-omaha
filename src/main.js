@@ -25,7 +25,9 @@ const PLACES = [
 ];
 const HOME = { lat: 41.2565, lon: -95.9345, h: 285 };
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('msg').textContent = 'This browser has 3D graphics (WebGL) turned off, so the simulator cannot run here.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local');       // seated: your head is the origin
