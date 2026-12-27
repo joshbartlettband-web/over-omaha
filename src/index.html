@@ -20,6 +20,10 @@ input[type=text],select{width:100%;font:inherit;color:inherit;background:#f2f8fc
 button{font:600 18px/1 Overpass,system-ui,sans-serif;border-radius:8px;border:1.5px solid var(--ink);background:none;color:var(--ink);padding:0 22px;height:54px;cursor:pointer}
 button.main{background:var(--ink);color:#fff}
 button[disabled]{opacity:.5}
+#pairbox{margin:-6px 0 18px}#pair{height:44px;padding:0 16px;font-size:16px}
+#sendrow{margin-top:14px}#sendrow input{flex:1 1 150px;width:auto;margin:0;height:54px;font-size:22px;letter-spacing:.08em}
+#code{font-weight:800;font-size:64px;line-height:1;margin-top:16px;font-variant-numeric:tabular-nums}#code:empty{display:none}
+#pairmsg{margin:10px 0 0;font-weight:600}#pairmsg:empty{display:none}
 #msg{min-height:1.5em;margin:14px 0 0;color:var(--rust);font-weight:600}
 details{margin-top:10px;border-top:1.5px solid var(--line);padding-top:12px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
@@ -42,14 +46,18 @@ a{color:inherit}
 <p>Glide over the metro as a bird, from Benson to the bluffs. Sit down, put your thumbs on the sticks and go.</p>
 <label for="key">Map key</label>
 <input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a Cesium ion token or Google key">
+<div id="pairbox"><button id="pair"></button>
+<div id="sendrow" hidden><label for="codein">Code shown in the headset</label><div class="go"><input id="codein" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123 456"><button id="send">Send</button></div></div>
+<div id="code" aria-live="polite"></div><p id="pairmsg" role="status"></p></div>
 <label for="place">Start above</label><select id="place"></select>
 <div class="go"><button id="vr" class="main" hidden>Fly in VR</button><button id="flat">Fly on this screen</button></div>
 <p id="msg" role="status"></p>
 <details><summary>How to get a map key</summary>
-<ol><li>Open <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a> in this browser and make a free account.</li>
+<ol><li>Open <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a> on your phone and make a free account.</li>
 <li>Go to Access Tokens and copy your default token.</li>
-<li>Come back here and paste it above.</li></ol>
-<p>The key stays in this browser. It is sent only to the map service.</p></details>
+<li>Come back to this page on your phone and paste it above.</li>
+<li>Open this page in the headset, press Get key from my phone, and type the code it shows into your phone.</li></ol>
+<p>The key is saved in this browser. It goes to the map service, and to your headset if you send it there.</p></details>
 <details><summary>Controls</summary>
 <ul><li>Right stick: turn, climb and dive</li><li>Left stick: speed up, slow down, slide sideways</li><li>Right trigger: fast. Left trigger: hover</li><li>A or X: next or previous place</li><li>B or Y: show controls</li><li>Click a stick: smooth or stepped turning</li></ul>
 <p>On a phone, drag on the right side to steer and the left side for speed. On a keyboard, use the arrow keys, W, S, A, D and Shift.</p></details>

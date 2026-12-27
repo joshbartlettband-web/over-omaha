@@ -1,3 +1,4 @@
+import { isPhone } from './pair.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
@@ -454,7 +455,7 @@ $('vr').onclick = async () => {
     takeOff(key);
   } catch (e) { console.warn(e); $('vr').disabled = false; $('msg').textContent = 'VR did not start. Close other VR apps and try again.'; }
 };
-navigator.xr?.isSessionSupported('immersive-vr').then(ok => { if (ok) $('vr').hidden = false; else $('flat').classList.add('main'); }).catch(() => {});
+navigator.xr?.isSessionSupported('immersive-vr').then(ok => { if (ok && !isPhone) $('vr').hidden = false; else $('flat').classList.add('main'); }).catch(() => {});
 if (!navigator.xr) $('flat').classList.add('main');
 document.fonts?.load(`800 40px Overpass`).catch(() => {});
 window.overOmaha = { S, inp, rig, camera, renderer, PLACES, spots, get tiles() { return tiles; } };
