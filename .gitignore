@@ -1,0 +1,4 @@
+node_modules/
+test/*.png
+test/a.glb
+test/root.json

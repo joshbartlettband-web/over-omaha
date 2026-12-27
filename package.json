@@ -1,0 +1,8 @@
+{
+  "name": "over-omaha",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test/tileset.mjs && node test/run.mjs flat && node test/run.mjs vr" },
+  "dependencies": { "3d-tiles-renderer": "", "three": "" },
+  "devDependencies": { "@gltf-transform/core": "", "@gltf-transform/extensions": "", "draco3d": "", "esbuild": "", "iwer": "", "puppeteer-core": "" }
+}
