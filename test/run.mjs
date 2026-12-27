@@ -7,7 +7,7 @@ async function open(vp,xr){const p=await br.newPage();await p.setViewport(vp);p.
  if(u==='https://sim.test/')return q.respond({contentType:'text/html',body:fs.readFileSync('index.html')});
  if(u.startsWith('https://sim.test/')){const f=(u.includes('/basis/')?'.':(process.env.CITY||'/tmp/none'))+decodeURI(new URL(u).pathname).replace(u.includes('/city/')?'/city':'','');return fs.existsSync(f)?q.respond({body:fs.readFileSync(f)}):q.respond({status:404,body:''})}
  if(u.includes('api.cesium.com')){if(u.includes('bad'))return q.respond({status:401,headers:H,body:'{}'});return q.respond({headers:H,contentType:'application/json',body:JSON.stringify({type:'3DTILES',externalType:'3DTILES',options:{url:'https://tile.googleapis.com/v1/3dtiles/root.json?key=K'}})})}
- if(u.includes('root.json'))return q.respond({headers:H,contentType:'application/json',body:fs.readFileSync('test/root.json')});
+ if(u.includes('root.json'))return q.respond({headers:H,contentType:'application/json',body:fs.readFileSync(process.env.ROOT||'test/root.json')});
  if(u.includes('a.glb'))return q.respond({headers:H,contentType:'model/gltf-binary',body:fs.readFileSync('test/a.glb')});q.abort()});
  if(xr)await p.evaluateOnNewDocument(iwer+`;window.xrd=new IWER.XRDevice(IWER.metaQuest2);xrd.installRuntime({forceInstall:true});xrd.stereoEnabled=true;`);
  await p.goto('https://sim.test/');await p.select('#city',process.env.VIEW||'google');return p}

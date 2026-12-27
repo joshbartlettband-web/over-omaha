@@ -39,8 +39,8 @@ const canvas = renderer.domElement;
 
 // Picture settings. "err" is the range of map detail the frame rate governor may use: lower is sharper.
 const PICTURE = {
-  smooth: { scale: .9, foveation: 1, near: 700, far: 4400, ring: 700, err: [26, 90], aniso: 2 },
-  sharp: { scale: 1.1, foveation: .6, near: 1100, far: 6200, ring: 950, err: [16, 64], aniso: 4 },
+  smooth: { scale: .9, foveation: 1, near: 700, far: 4400, err: [26, 90], aniso: 2 },
+  sharp: { scale: 1.1, foveation: .6, near: 1100, far: 6200, err: [16, 64], aniso: 4 },
 };
 // Times of day. "tint" and "sat" grade the map photos, "lit" adds light and shade from the sun's side.
 const C = h => new THREE.Color(h), sunAt = (az, el) => new THREE.Vector3(-Math.sin(az * rad) * Math.cos(el * rad), Math.sin(el * rad), Math.cos(az * rad) * Math.cos(el * rad));
@@ -286,9 +286,20 @@ const draco = new DRACOLoader();
 draco.setDecoderPath({ js: URL.createObjectURL(new Blob([dracoJs], { type: 'text/javascript' })), wasm: URL.createObjectURL(new Blob([dracoWasm], { type: 'application/wasm' })) });
 draco.setWorkerLimit(2);
 
-// Google sends rough shapes for distant buildings. This asks for the tall ones downtown in better detail from anywhere in view.
-class Towers extends SphereRegion { intersectsTile(v) { return !blend && rig.position.distanceTo(this.sphere.center) < G.uFar.value + 300 && super.intersectsTile(v); } }
-const towers = new Towers({ sphere: new THREE.Sphere(toLocal(41.2590, -95.9374).setY(110), 400), errorTarget: 9 });
+// Google sends rough shapes for distant buildings. These big structures are asked for in fine detail from anywhere in view.
+const BIG = [[41.2590, -95.9374, 450], [41.2627, -95.9285, 210], [41.2668, -95.9322, 160], [41.2659, -95.9232, 170], [41.2600, -95.9630, 230], [41.2553, -95.9765, 300], [41.2515, -95.9285, 120], [41.2256, -95.9277, 130], [41.2657, -95.9722, 80], [41.2100, -95.9561, 70]];
+const toGlobe = new THREE.Matrix4(), eyeDir = new THREE.Vector3(), toBig = new THREE.Vector3();
+class BigThing extends SphereRegion {
+  // d: distance to its edge. Shapes get coarser with distance, but far more slowly than Google's own rule.
+  look() {
+    this.home ??= this.sphere.center.clone(); const c = this.home; this.sphere.center.copy(c).applyMatrix4(toGlobe);   // map pieces are placed on the globe, not in our local metres
+    toBig.copy(c).sub(rig.position).setY(0); const mid = toBig.length(), d = Math.max(0, mid - this.sphere.radius);
+    this.errorTarget = clamp(d * .0026, 5, 12) * (pic === PICTURE.sharp ? .8 : 1);
+    this.on = d < (S.mode === 'both' ? G.uRing.value : G.uFar.value) + 200 && (d < 500 || toBig.dot(eyeDir) > mid * -.1);
+  }
+  intersectsTile(v) { return this.on && super.intersectsTile(v); }
+}
+const big = BIG.map(([a, o, r]) => new BigThing({ sphere: new THREE.Sphere(toLocal(a, o).setY(60), r) }));
 function closeMap() { if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; liveKey = ''; credText = ''; } }
 function openMap(key) {
   if (tiles && key === liveKey) return;
@@ -301,10 +312,10 @@ function openMap(key) {
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new ReorientationPlugin({ lat: HOME.lat * rad, lon: HOME.lon * rad, height: HOME.h }));
   tiles.registerPlugin(new TileCompressionPlugin({ disableMipmaps: false, compressPosition: true }));
-  tiles.registerPlugin(new LoadRegionPlugin({ regions: [towers] }));
+  tiles.registerPlugin(new LoadRegionPlugin({ regions: big }));
   tiles.registerPlugin(oneAtATime());
   tiles.registerPlugin(new UnloadTilesPlugin({ delay: 1500 }));
-  tiles.lruCache.minBytesSize = 180e6; tiles.lruCache.maxBytesSize = 280e6;
+  tiles.lruCache.minBytesSize = 210e6; tiles.lruCache.maxBytesSize = 320e6;
   tiles.downloadQueue.maxJobsPerOrigin = 12; tiles.parseQueue.maxJobs = 2;
   tiles.autoDisableRendererCulling = false;       // pieces loaded for later are not drawn
   tiles.setCamera(scout); tiles.setCamera(ahead);
@@ -354,20 +365,16 @@ function cast(from, d, far) {
   return hits.length ? hits.reduce((a, b) => a.distance < b.distance ? a : b) : null;
 }
 const gaps = [];
+function lineUp(y) {
+  if (S.mode !== 'both' || !city.ready) return; const m = city.height(rig.position.x, rig.position.z); if (m === null || Math.abs(y - m) > 25) return;
+  gaps.push(y - (m - city.offset)); if (gaps.length > 60) gaps.shift(); if (gaps.length > 8) city.offset = [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
+}
 function feelGround() {
-  if (S.mode !== 'google' && city.ready && city.edge(rig.position.x, rig.position.z) > 30) {
-    const h = city.height(rig.position.x, rig.position.z);
-    // Line the model up with Google's ground height by comparing the two now and then.
-    if (S.mode === 'both' && tiles && h !== null && performance.now() > (S.gapT ?? 0)) {
-      S.gapT = performance.now() + (gaps.length < 9 ? 250 : 2500); const a = rig.position.x + (Math.random() - .5) * 260, b = rig.position.z + (Math.random() - .5) * 260, m = city.height(a, b), hit = cast(tmp.set(a, 1500, b), DOWN, 3000);
-      if (hit && m !== null && Math.abs(hit.point.y - m) < 25) { gaps.push(hit.point.y - (m - city.offset)); if (gaps.length > 25) gaps.shift(); if (gaps.length > 4) city.offset = [...gaps].sort((x, y) => x - y)[gaps.length >> 1]; }
-    }
-    if (h !== null) { S.ground = h; return true; }
-  }
+  if (S.mode === 'model' && city.ready) { const h = city.height(rig.position.x, rig.position.z); if (h !== null) { S.ground = h; return true; } }
   if (S.mode === 'model') { S.ground = S.ground || 25; return true; }
   let hit = cast(tmp.copy(rig.position).setY(rig.position.y + 2), DOWN, 4000);
   if (!hit) hit = cast(tmp.copy(rig.position).setY(3000), DOWN, 6000);
-  if (hit) { S.ground = hit.point.y; return true; }
+  if (hit) { S.ground = hit.point.y; lineUp(hit.point.y); return true; }
   return false;
 }
 
@@ -436,7 +443,7 @@ function step(dt) {
   if (S.pending) { S.fade = Math.min(1, S.fade + dt * 2.5); if (S.fade >= 1) arrive(); }
   else if (S.hold) {
     S.holdT += (performance.now() - (S.holdAt || performance.now())) / 1000; S.holdAt = performance.now(); S.fade = 1;
-    const st = tiles?.stats, busy = (S.mode !== 'model' && (!st || !S.rooted || st.queued + st.downloading + st.parsing > 0)) || (S.mode !== 'google' && !S.cityFailed && city.busy(rig.position));
+    const st = tiles?.stats, busy = (S.mode !== 'model' && (!st || !S.rooted || st.queued + st.downloading + st.parsing > 0)) || (S.mode === 'model' && !S.cityFailed && city.busy(rig.position));
     S.quiet = busy ? 0 : S.quiet + dt;
     if ((S.quiet > .5 && S.holdT > 1) || ((S.rooted || S.mode === 'model') && S.holdT > 16)) {
       if (feelGround()) rig.position.y = S.ground + S.agl;
@@ -459,7 +466,7 @@ function step(dt) {
       if (!low) S.wall = 0;
       if (S.probe) {
         forward(S.heading, dir).multiplyScalar(Math.max(S.speed, 1)); dir.y = S.climb;
-        const far = clamp(S.speed * 1.4, 26, 160), own = S.mode !== 'google' && city.ready && city.edge(rig.position.x, rig.position.z) > 200, h = own ? city.probe(rig.position, dir.normalize(), far) : cast(tmp.copy(rig.position), dir.normalize(), far)?.distance;
+        const far = clamp(S.speed * 1.4, 26, 160), own = S.mode === 'model' && city.ready && city.edge(rig.position.x, rig.position.z) > 200, h = own ? city.probe(rig.position, dir.normalize(), far) : cast(tmp.copy(rig.position), dir.normalize(), far)?.distance;
         S.wall = h != null ? 1 - h / far : 0;
       } else feelGround();
     }
@@ -529,19 +536,20 @@ function frame(now) {
   const reach = S.mode === 'google' ? 1 : 1.7;            // our own model is light enough to see much farther
   G.uNear.value = damp(G.uNear.value, pic.near * high * reach, 1.5, dt); G.uFar.value = damp(G.uFar.value, pic.far * high * reach, 1.5, dt); G.uEye.value.copy(rig.position);
   const inside = city.ready ? city.edge(rig.position.x, rig.position.z) : -1e9, open = 1 - THREE.MathUtils.smoothstep(inside, 150, 1300);
-  G.uRing.value = pic.ring + open * (G.uFar.value + 400);
-  city.group.visible = S.flying && S.mode !== 'google' && city.ready && (S.mode === 'model' || open < .999); city.aniso = pic.aniso; city.update(rig.position, dt, now, pic === PICTURE.sharp);
+  G.uRing.value = pic.far * high * .95 + open * (G.uFar.value + 900);
+  city.group.visible = S.flying && S.mode !== 'google' && city.ready && (S.mode === 'model' || open < .999); city.aniso = pic.aniso; city.update(rig.position, dt, now, pic === PICTURE.sharp, S.mode === 'both' ? G.uRing.value - 600 : 0);
   clouds.visible = S.flying; clouds.material.uniforms.t.value = now / 1000; clouds.material.uniforms.eye.value.copy(rig.position);
   const dark = S.flying && !S.hold ? clamp(1.15 - agl / 170, 0, 1) * .5 : 0;
   shadow.visible = dark > .01;
   if (shadow.visible) { S.shadeY = Math.abs((S.shadeY ?? S.ground) - S.ground) > 25 ? S.ground : damp(S.shadeY ?? S.ground, S.ground, 8, dt); shadow.position.set(rig.position.x, S.shadeY + .8, rig.position.z); shadow.rotation.y = rig.rotation.y; shadow.scale.setScalar(4 + agl * .06); shadow.material.opacity = dark; }
   if (tiles) tiles.group.visible = S.flying;
   if (tiles && S.flying) {
-    scout.far = ahead.far = Math.min(G.uFar.value + 50, S.mode === 'both' ? G.uRing.value * 1.25 + 160 : 1e9);
+    scout.far = ahead.far = Math.min(G.uFar.value + 50, S.mode === 'both' ? G.uRing.value + 600 : 1e9);
     scout.fov = xr ? 104 : camera.fov + 4; scout.aspect = xr ? 1.05 : camera.aspect; scout.updateProjectionMatrix();
     // In a headset the camera pose arrives inside render(), so this uses the pose from one frame ago.
     camera.matrixWorld.decompose(scout.position, scout.quaternion, tmp); scout.updateMatrixWorld();
     if (xr) tiles.setResolution(scout, 1700, 1620); else { renderer.getSize(size); tiles.setResolution(scout, size.x, size.y); }
+    camera.getWorldDirection(eyeDir); tiles.group.updateMatrixWorld(); toGlobe.copy(tiles.group.matrixWorld).invert(); for (const b of big) b.look();
     forward(S.heading, dir);
     ahead.position.copy(rig.position).addScaledVector(dir, Math.min(S.speed * 2.5, 450)); ahead.rotation.set(-.14, rig.rotation.y, 0, 'YXZ'); ahead.updateProjectionMatrix(); ahead.updateMatrixWorld();
     if (xr) tiles.setResolution(ahead, 1000, 830); else tiles.setResolution(ahead, size.x * .6, size.y * .6);

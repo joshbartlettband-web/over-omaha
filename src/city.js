@@ -7,7 +7,7 @@ export const CITY_CREDIT = 'USDA NAIP aerial photos; USGS 3DEP; © OpenStreetMap
 // In the blended view the model fills in beyond a ring around you, and Google's live map fills the inside.
 export const RING = `uniform vec3 uEye;uniform float uRing;
 float grain(){return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));}
-float past(vec3 air){return (length(air.xz+cameraPosition.xz-uEye.xz)-uRing)/90.+.5;}`;
+float past(vec3 air){return (length(air.xz+cameraPosition.xz-uEye.xz)-uRing)/1000.+.5;}`;
 
 export function createCity({ scene, renderer, G, AIR }) {
   const group = new THREE.Group(); group.visible = false; scene.add(group);
@@ -120,18 +120,19 @@ export function createCity({ scene, renderer, G, AIR }) {
   city.probe = (p, d, far) => { for (let s = 6; s < far; s += 4) { const h = city.height(p.x + d.x * s, p.z + d.z * s); if (h !== null && h > p.y + d.y * s - 3) return s; } return null; };
   // true while the pieces around you are still arriving
   city.busy = p => !city.ready || uploads.length > 0 || city.chunks.some(c => c.state !== 2 && (c.tries ?? 0) < 3 && Math.hypot(c.o[0] - p.x, c.o[2] - p.z) < 2200) || city.chunks.some(c => c.sharp === 1);
-  city.update = (p, dt, now, sharp) => {
+  city.update = (p, dt, now, sharp, from = 0) => {
     if (!city.ready || !group.visible) return;
     U.t.value = now / 1000 % 1000; group.position.y += (city.offset - group.position.y) * Math.min(1, dt * 2);
     for (const c of city.chunks) c.d = Math.hypot(Math.max(0, Math.abs(c.o[0] - p.x) - 320), Math.max(0, Math.abs(c.o[2] - p.z) - 320));
     const order = city.order ??= [...city.chunks]; order.sort((a, b) => a.d - b.d);
     const far = G.uFar.value, near = sharp ? 850 : 600; let hot = 0;
     for (const c of order) {
+      if (from && c.d + 950 < from) { if (c.group) c.group.visible = false; if (c.sharp === 2) soften(c); continue; }     // Google covers this part
       if (c.state === 0 && city.waiting < 4 && c.d < far && (c.tries ?? 0) < 3) loadChunk(c);
       if (c.state !== 2) continue;
       c.group.visible = c.d < far;
-      for (const m of c.small) m.visible = c.d < (sharp ? 3200 : 2300); for (const m of c.trees) m.visible = c.d < (sharp ? 1300 : 800);
-      if (c.d < near && hot < 12) { hot++; if (c.sharp === 0 && c.low && uploads.length < 2) sharpen(c); } else if (c.sharp === 2 && c.d > near + 350) soften(c);
+      for (const m of c.small) m.visible = c.d < (from ? 0 : sharp ? 3200 : 2300); for (const m of c.trees) m.visible = c.d < (sharp ? 1300 : 800);
+      if (!from && c.d < near && hot < 12) { hot++; if (c.sharp === 0 && c.low && uploads.length < 2) sharpen(c); } else if (c.sharp === 2 && c.d > near + 350) soften(c);
     }
   };
   city.upload = () => { uploads.shift()?.(); };
