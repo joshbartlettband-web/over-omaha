@@ -7,6 +7,7 @@ Output coordinates match the simulator: x west, y up, z north, metres from HOME.
 import json, os, re, sys, math, gzip, subprocess, urllib.request, urllib.parse, time, collections
 import numpy as np, rasterio, mapbox_earcut as earcut
 from rasterio.vrt import WarpedVRT
+from rasterio.windows import Window
 from rasterio.enums import Resampling
 from rasterio.transform import from_origin
 from rasterio.features import rasterize
@@ -56,16 +57,22 @@ def items(col, b, pick=lambda f: True):
     tok = json.loads(get(PC + 'sas/v1/token/' + col))['token']
     return [(f, tok) for f in r if pick(f)]
 os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_MAX_RETRY='5', GDAL_HTTP_RETRY_DELAY='3', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif', GDAL_CACHEMAX='1500')
-def mosaic(its, asset, b, res, bands, rs, nod=None):
+def mosaic(its, asset, b, res, bands, rs, nod=None, dt='float32'):
     w, h = round((b[2] - b[0]) / res), round((b[3] - b[1]) / res)
-    out = np.full((len(bands), h, w), np.nan, 'float32'); T = from_origin(b[0], b[3], res, res)
+    out = np.full((len(bands), h, w), np.nan if dt == 'float32' else 90, dt); done = np.zeros((h, w), bool); T = from_origin(b[0], b[3], res, res); STEP = 4096
     for f, tok in its:
-        if not np.isnan(out[0]).any(): break
+        if done.all(): break
         with rasterio.open('/vsicurl/' + f['assets'][asset]['href'] + '?' + tok) as s, WarpedVRT(s, crs=UTM, transform=T, width=w, height=h, resampling=rs, add_alpha=s.nodata is None, nodata=s.nodata) as v:
-            a = v.read(bands).astype('float32')
-            ok = (v.read(v.count) > 0) if s.nodata is None else (a[0] != s.nodata) & (a[0] > -1000)
-            if nod is not None: ok &= ~(a[:3].sum(0) <= nod)
-        m = ok & np.isnan(out[0]); out[:, m] = a[:, m]
+            for r in range(0, h, STEP):
+                for c in range(0, w, STEP):
+                    W = Window(c, r, min(STEP, w - c), min(STEP, h - r)); D = done[r:r + W.height, c:c + W.width]
+                    if D.all(): continue
+                    al = v.read(v.count, window=W) if s.nodata is None else None
+                    if al is not None and not al.any(): continue
+                    a = v.read(bands, window=W); ok = al > 0 if al is not None else (a[0] != s.nodata) & (a[0] > -1000)
+                    if nod is not None: ok &= a[:3].astype('uint16').sum(0) > nod
+                    m = ok & ~D; out[:, r:r + W.height, c:c + W.width][:, m] = a[:, m]; D |= m
+        print(asset, f['id'], round(float(done.mean()), 3), flush=True)
     return out
 newest = lambda p: sorted(p, key=lambda q: (q[0]['id'][:2] == 'ne', q[0]['properties'].get('datetime') or ''), reverse=True)
 
@@ -122,16 +129,16 @@ REP['buildings'] = [len(B_), len(P_), len(solid), len(water), len(bridges)]
 # ---------- aerial photo ----------
 RES = CH / TEX; PB = (X0, Y0, X1, Y1)
 naip = newest(items('naip', PB)); REP['naip'] = [f['id'] for f, _ in naip[:6]]
-photo = mosaic(naip, 'image', PB, RES, [1, 2, 3, 4], Resampling.cubic, nod=0)
-photo = np.nan_to_num(photo, nan=90)
-rgb = photo[:3]; ndvi = (photo[3] - rgb[0]) / (photo[3] + rgb[0] + 1)
+photo = mosaic(naip, 'image', PB, RES, [1, 2, 3, 4], Resampling.cubic, nod=0, dt='uint8')
+rgb = photo[:3]; NS = 4; n4, r4 = photo[3, ::NS, ::NS].astype('float32'), rgb[0, ::NS, ::NS].astype('float32'); ndvi = (n4 - r4) / (n4 + r4 + 1); del n4, r4
 s = rgb[:, ::16, ::16].reshape(3, -1); lo, hi = np.percentile(s, 1, 1), np.percentile(s, 99.3, 1); REP['levels'] = [lo.tolist(), hi.tolist()]
 def grade(a, lo=lo, hi=hi):
     a = np.clip((a - (lo * .85)[:, None, None]) / (hi - lo * .85)[:, None, None], 0, 1) ** .92
     g = a.mean(0, keepdims=True); return np.clip((g + (a - g) * 1.22) * 255, 0, 255).astype('uint8').transpose(1, 2, 0)
 def ktx(img, name, q=170):
     Image.fromarray(img).save('/tmp/t.png'); subprocess.run(['toktx', '--t2', '--encode', 'etc1s', '--clevel', '2', '--qlevel', str(q), '--genmipmap', '--assign_oetf', 'srgb', '--assign_primaries', 'bt709', f'{OUT}/{name}.ktx2', '/tmp/t.png'], check=True)
-view = grade(rgb)
+view = np.concatenate([grade(rgb[:, r:r + TEX].astype('float32')) for r in range(0, rgb.shape[1], TEX)]); del photo, rgb
+print('photo ready', flush=True)
 Image.fromarray(view[::8, ::8]).save('/tmp/preview.jpg', quality=85)
 
 # ---------- meshes ----------
@@ -252,8 +259,8 @@ REP['bridges'] = nb
 
 # trees from the height scan, where the photo is green
 occ = rasterize([(p.buffer(2.5), 1) for p, _ in solid], hag.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
-nd = np.zeros(hag.shape); st = int(HR / RES); r_ = int(PAD / HR); sub = ndi.uniform_filter(ndvi, 7)[::1]; yy, xx = np.mgrid[0:int(NY * CH / HR), 0:int(NX * CH / HR)]
-nd[r_:r_ + yy.shape[0], r_:r_ + xx.shape[1]] = sub[np.minimum((yy * HR / RES + 3).astype(int), sub.shape[0] - 1), np.minimum((xx * HR / RES + 3).astype(int), sub.shape[1] - 1)]
+nd = np.zeros(hag.shape); st = int(HR / RES); r_ = int(PAD / HR); sub = ndi.uniform_filter(ndvi, 3); yy, xx = np.mgrid[0:int(NY * CH / HR), 0:int(NX * CH / HR)]
+nd[r_:r_ + yy.shape[0], r_:r_ + xx.shape[1]] = sub[np.minimum((yy * HR / RES / NS + 1).astype(int), sub.shape[0] - 1), np.minimum((xx * HR / RES / NS + 1).astype(int), sub.shape[1] - 1)]
 canopy = np.where((hag > 3) & (hag < 32) & ~occ & (nd > .08), hag, 0); pk = (canopy == ndi.maximum_filter(canopy, 5)) & (canopy > 3.5)
 rr, cc = np.nonzero(pk); nt = 0
 for r, c in zip(rr, cc):
@@ -297,7 +304,7 @@ el = mosaic(it2, 'data', BB, 32, [1], Resampling.bilinear)[0]; el[np.isnan(el)] 
 for j in range(BN):
     for i in range(BN):
         b = (bx + i * BS, by - (j + 1) * BS, bx + (i + 1) * BS, by - j * BS); hit = [q for q in yrs if box(*q[0]['bbox']).intersects(box(*(lambda w: (min(w[0][0], w[2][0]), min(w[0][1], w[1][1]), max(w[1][0], w[3][0]), max(w[2][1], w[3][1])))([wgs.transform(x, y) for y in (b[1], b[3]) for x in (b[0], b[2])])))]
-        ph = np.nan_to_num(mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0), nan=95); ktx(grade(ph), f'far_{i}_{j}', 140)
+        ph = mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0, dt='uint8'); ktx(grade(ph.astype('float32')), f'far_{i}_{j}', 140)
         g = np.linspace(0, 1, 33); u, v = np.meshgrid(g, g); x, y = bx + (i + u) * BS, by - (j + v) * BS; z = ndi.map_coordinates(el, [((by - y) / 32 - .5).ravel(), ((x - bx) / 32 - .5).ravel()], order=1, mode='nearest')
         inside = ((x > X0 + 5) & (x < X1 - 5) & (y > Y0 + 5) & (y < Y1 - 5)).ravel(); z = z - 6 - inside * 30; back.append(local(x.ravel(), y.ravel(), z).round(1).ravel().tolist())
 C = local([X0, X1, X1, X0], [Y1, Y1, Y0, Y0], [300] * 4)
