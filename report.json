@@ -1,0 +1,737 @@
+{
+ "geoid": -27.51140022277832,
+ "origin": [
+  254120.34322099303,
+  4571775.282074091,
+  251560,
+  4574655
+ ],
+ "dtm": [
+  278.7666320800781,
+  315.36834716796875,
+  425.1424255371094,
+  0.003776029495767773
+ ],
+ "dtm_minus_seamless": 0.025726318359375,
+ "misc": [
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "source": "bing",
+    "tower:type": "communication"
+   },
+   [
+    255983.15254641118,
+    4574306.546962621
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "operator": "KETV",
+    "tower:construction": "lattice",
+    "tower:type": "communication"
+   },
+   [
+    252710.48945048664,
+    4571636.858391639
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "source": "bing",
+    "tower:type": "communication"
+   },
+   [
+    252419.60264388847,
+    4571499.0537517965
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "tower:construction": "lattice",
+    "tower:type": "communication"
+   },
+   [
+    252762.42322581128,
+    4571490.081528051
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "designation": "cellular",
+    "man_made": "mast",
+    "tower:construction": "monopole",
+    "tower:type": "communication"
+   },
+   [
+    252046.66910800114,
+    4574627.001476004
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "source": "bing",
+    "tower:type": "communication"
+   },
+   [
+    252352.61750300194,
+    4574989.20861084
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:type": "lighting"
+   },
+   [
+    252915.76061659356,
+    4573369.836853791
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "chimney",
+    "source": "bing"
+   },
+   [
+    254040.9434420935,
+    4573574.583407725
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "chimney",
+    "source": "bing"
+   },
+   [
+    254615.85998700588,
+    4569281.715687335
+   ]
+  ],
+  [
+   "node",
+   {
+    "bridge:support": "pylon"
+   },
+   [
+    255243.57051156918,
+    4572356.192675132
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower",
+    "tower:type": "communication"
+   },
+   [
+    253786.82528563167,
+    4568954.124370838
+   ]
+  ],
+  [
+   "node",
+   {
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "605",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    253740.08243770394,
+    4574210.177332605
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "source": "Bing",
+    "tower:type": "communication"
+   },
+   [
+    255047.72664470348,
+    4570482.247798138
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "source": "Bing",
+    "tower:type": "communication"
+   },
+   [
+    255127.5799433889,
+    4570635.115703142
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "water_tower",
+    "min_level": "5",
+    "note": "disused",
+    "source": "Bing"
+   },
+   [
+    254016.71743819612,
+    4572721.364017667
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower",
+    "tower:type": "bell_tower"
+   },
+   [
+    252666.12153345696,
+    4571053.909329965
+   ]
+  ],
+  [
+   "node",
+   {
+    "colour": "black",
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "629",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    253844.54069414208,
+    4571120.148416604
+   ]
+  ],
+  [
+   "node",
+   {
+    "bridge:support": "pylon"
+   },
+   [
+    255092.56683705183,
+    4572365.412716373
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "chimney"
+   },
+   [
+    255128.75794828404,
+    4570804.438244332
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "chimney"
+   },
+   [
+    255127.42006659874,
+    4570783.3852573065
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "tower:type": "communication"
+   },
+   [
+    253254.176546892,
+    4569796.344126022
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower",
+    "tower:type": "lighting"
+   },
+   [
+    254428.21915125888,
+    4571548.794364893
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower",
+    "tower:type": "lighting"
+   },
+   [
+    254428.70281216668,
+    4571568.831338497
+   ]
+  ],
+  [
+   "node",
+   {
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "620",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren",
+    "wikimedia_commons": "File:T-128 near Field Club of Omaha.jpg"
+   },
+   [
+    251426.58845522813,
+    4570046.82414625
+   ]
+  ],
+  [
+   "node",
+   {
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "627",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    254834.7579379876,
+    4568740.5852394095
+   ]
+  ],
+  [
+   "node",
+   {
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "625",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    256755.6314205817,
+    4574414.980685933
+   ]
+  ],
+  [
+   "node",
+   {
+    "colour": "black",
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "616",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    251939.05353700212,
+    4571865.993017146
+   ]
+  ],
+  [
+   "node",
+   {
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "601",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    253634.80010277615,
+    4568921.418383135
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:type": "communication"
+   },
+   [
+    255085.78896781724,
+    4574221.798914039
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "water_tower",
+    "note": "Building water tower on top of the converted warehouse."
+   },
+   [
+    254367.74313600486,
+    4572933.039067944
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower",
+    "tower:type": "communication"
+   },
+   [
+    255714.26709935308,
+    4569213.861674906
+   ]
+  ],
+  [
+   "node",
+   {
+    "communication:microwave": "yes",
+    "description": "Former AT&T LongLines site",
+    "location": "roof",
+    "man_made": "tower",
+    "tower:construction": "lattice",
+    "tower:type": "communication"
+   },
+   [
+    253577.36973913258,
+    4571694.938934951
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "chimney"
+   },
+   [
+    253153.4742230502,
+    4571841.097511985
+   ]
+  ],
+  [
+   "node",
+   {
+    "colour": "black",
+    "emergency": "siren",
+    "man_made": "mast",
+    "model:wikidata": "Q76936540",
+    "operator": "Douglas County Emergency Management Agency",
+    "operator:wikidata": "Q125309107",
+    "ref": "626",
+    "siren:purpose": "tornado",
+    "siren:type": "pneumatic",
+    "support": "pole",
+    "tower:type": "siren"
+   },
+   [
+    254731.32338283578,
+    4572713.349036524
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "tower"
+   },
+   [
+    251299.97209366373,
+    4568887.235683027
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "tower:type": "lighting"
+   },
+   [
+    252916.59391227746,
+    4573306.5237706145
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "tower:type": "lighting"
+   },
+   [
+    253017.9243399325,
+    4573303.724633813
+   ]
+  ],
+  [
+   "node",
+   {
+    "man_made": "mast",
+    "tower:type": "lighting"
+   },
+   [
+    253019.67578007217,
+    4573362.425501433
+   ]
+  ],
+  [
+   "node",
+   {
+    "bridge:support": "pier"
+   },
+   [
+    255396.2247783546,
+    4570602.100784195
+   ]
+  ],
+  [
+   "node",
+   {
+    "bridge:support": "pier"
+   },
+   [
+    255395.4504536731,
+    4570592.544924287
+   ]
+  ]
+ ],
+ "kerrey": [
+  [
+   {
+    "bicycle": "designated",
+    "bridge": "yes",
+    "foot": "designated",
+    "highway": "cycleway",
+    "layer": "1",
+    "name": "Bob Kerrey Pedestrian Bridge",
+    "name:etymology:wikidata": "Q39718",
+    "source": "Bing",
+    "surface": "concrete"
+   },
+   197,
+   [
+    255019,
+    4572357,
+    255210,
+    4572387
+   ]
+  ],
+  [
+   {
+    "bicycle": "designated",
+    "bridge": "yes",
+    "foot": "designated",
+    "highway": "cycleway",
+    "layer": "1",
+    "name": "Bob Kerrey Pedestrian Bridge",
+    "name:etymology:wikidata": "Q39718",
+    "segregated": "no",
+    "source": "Bing",
+    "surface": "concrete"
+   },
+   477,
+   [
+    255220,
+    4572104,
+    255593,
+    4572365
+   ]
+  ],
+  [
+   {
+    "bicycle": "designated",
+    "bridge": "yes",
+    "foot": "designated",
+    "highway": "cycleway",
+    "layer": "1",
+    "name": "Bob Kerrey Pedestrian Bridge",
+    "name:etymology:wikidata": "Q39718",
+    "source": "Bing",
+    "surface": "concrete"
+   },
+   10,
+   [
+    255210,
+    4572365,
+    255220,
+    4572365
+   ]
+  ]
+ ],
+ "buildings": [
+  13429,
+  171,
+  13567,
+  42,
+  236
+ ],
+ "naip": [
+  "ne_m_4109541_se_15_030_20250926",
+  "ne_m_4109549_nw_15_030_20250913",
+  "ne_m_4109549_ne_15_030_20250913",
+  "ne_m_4109541_sw_15_030_20250913",
+  "ne_m_4109549_nw_15_060_20220830",
+  "ne_m_4109549_ne_15_060_20220830"
+ ],
+ "levels": [
+  [
+   57.0,
+   67.0,
+   68.0
+  ],
+  [
+   244.0,
+   244.0,
+   243.0
+  ]
+ ],
+ "tiers": 350,
+ "spires": 4,
+ "styled": {
+  "Durham Museum": 1,
+  "CHI Health Center Omaha": 1,
+  "Conagra Omaha": 2,
+  "Conagra": 1,
+  "Ameristar Casino & Hotel": 1,
+  "Harrah's Council Bluffs Hotel & Casino": 1,
+  "Nebraska State Office Building": 1,
+  "Douglas County Courthouse": 1,
+  "Federal Reserve Bank of Kansas City": 1,
+  "The Mastercraft": 1,
+  "Union Pacific Center": 1,
+  "First National Technical Center": 1,
+  "Roman L. Hruska Federal Courthouse": 1,
+  "13th & Capitol Garage": 1,
+  "Central High School": 1,
+  "Omaha World Herald Building": 1,
+  "9th & Farnam Garage": 1,
+  "Jun Kaneko Studio": 1,
+  "The Storage Loft": 1,
+  "Orpheum Tower": 1,
+  "Orpheum Theater": 1,
+  "The Highline Apartment Parking Lot": 1,
+  "The Highline Apartment parking lot": 1,
+  "Energy Plaza Parking Structure": 1,
+  "KANEKO": 1,
+  "Midtown Crossing Ramp A": 1,
+  "Skutt Student Center": 1,
+  "Brandeis Hall": 1,
+  "Reinert Alumni Memorial Library": 1,
+  "Criss I": 1,
+  "Criss Health Sciences Building": 1,
+  "Hixson-Lied Science Building": 1,
+  "Rigge Science Building": 1,
+  "Harper Center": 1,
+  "Bemis Center for Contemporary Arts": 1,
+  "Creighton Medical Association - Old Market": 1,
+  "Kiewit Plaza": 1,
+  "Mutual of Omaha Parking Ramp": 1,
+  "United of Omaha": 1,
+  "Hyatt Place": 1,
+  "Hilton Omaha": 1,
+  "Homewood Suites by Hilton Omaha-Downtown": 1,
+  "Rose Blumkin Performing Arts Center": 1,
+  "City/County Civic Center": 1,
+  "Opus Hall": 1,
+  "Riverfront Place Tower I": 1,
+  "Riverfront Place Tower II": 1,
+  "Gallup": 1,
+  "The Internet Car Lot Service Center": 1,
+  "Hot Shops Art Center": 1,
+  "Creighton School of Dentistry": 1,
+  "Prairie Flower Casino": 1,
+  "19th & Capitol": 1,
+  "The Brandeis": 1,
+  "The Capitol District Apartments": 1,
+  "Creighton University Cardiac Center": 1,
+  "10th and Pierce Car Barn": 1,
+  "Steelhouse Omaha": 1,
+  "17th & Chicago Garage": 1,
+  "BLUEBARN Theatre": 1,
+  "Garage Lofts": 1,
+  "10th & Jackson Garage": 1,
+  "Kiewit Luminarium": 1,
+  "Midtown Doors and Services": 1,
+  "Midwest Manufacturing": 1,
+  "Keystone Stripping": 1,
+  "Cintas": 1,
+  "Mutual of Omaha Headquarters Tower": 2,
+  "Dino's Storage": 2,
+  "Graves Halll": 1,
+  "First National Bank Tower": 1,
+  "10th and Harney Garage": 1,
+  "Mutual of Omaha Parking": 1,
+  "Holland Performing Arts Center": 1,
+  "Charles Schwab Field Omaha": 1,
+  "Brickline": 1,
+  "Creighton Hall": 1,
+  "Woodmen Tower": 1,
+  "Zorinsky Federal Building": 1
+ },
+ "heights": {
+  "lidar": 9894,
+  "guess": 643,
+  "tag": 36,
+  "levels": 73
+ },
+ "outside": 2695,
+ "bridge": [
+  683.53669040616,
+  77.79091643188215,
+  231.7649364312115,
+  292.97493462934426
+ ],
+ "bridges": 200,
+ "trees": 30990,
+ "tris": {
+  "ground": 97200,
+  "w": 57814,
+  "hw": 90424,
+  "r": 22479,
+  "hr": 36193
+ },
+ "water_vertices": 631,
+ "bytes": 93549969
+}
