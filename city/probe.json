@@ -1,0 +1,1062 @@
+{
+ "naip": [
+  {
+   "id": "ne_m_4109541_se_15_030_20250926",
+   "date": "2025-09-26T16:00:00.000000Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_030_20250913",
+   "date": "2025-09-13T16:00:00.000000Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_030_20250913",
+   "date": "2025-09-13T16:00:00.000000Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_030_20250913",
+   "date": "2025-09-13T16:00:00.000000Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_060_20250728",
+   "date": "2025-07-28T16:00:00.000000Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_060_20250728",
+   "date": "2025-07-28T16:00:00.000000Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_030_20231019_20240104",
+   "date": "2023-10-19T16:00:00Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_030_20231019_20240104",
+   "date": "2023-10-19T16:00:00Z",
+   "gsd": 0.3,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_060_20220830",
+   "date": "2022-08-30T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_060_20220830",
+   "date": "2022-08-30T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_060_20220830",
+   "date": "2022-08-30T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_060_20220830",
+   "date": "2022-08-30T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_060_20210916",
+   "date": "2021-09-16T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_060_20210817",
+   "date": "2021-08-17T16:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_060_20200815",
+   "date": "2020-08-15T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_060_20200815",
+   "date": "2020-08-15T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_060_20200815",
+   "date": "2020-08-15T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_060_20200815",
+   "date": "2020-08-15T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_060_20190729_20191127",
+   "date": "2019-07-29T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_060_20190729_20191127",
+   "date": "2019-07-29T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_060_20180911_20181210",
+   "date": "2018-09-11T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_060_20180911_20181210",
+   "date": "2018-09-11T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_060_20180702_20181210",
+   "date": "2018-07-02T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_060_20180702_20181210",
+   "date": "2018-07-02T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_1_20170716_20171026",
+   "date": "2017-07-16T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_1_20170716_20171026",
+   "date": "2017-07-16T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_.6_20160917_20161019",
+   "date": "2016-09-17T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_.6_20160720_20161019",
+   "date": "2016-07-20T00:00:00Z",
+   "gsd": 0.5999999999999994,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_.6_20160720_20161019",
+   "date": "2016-07-20T00:00:00Z",
+   "gsd": 0.6,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_.6_20160720_20161019",
+   "date": "2016-07-20T00:00:00Z",
+   "gsd": 0.6000000000000012,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_1_20150825_20151103",
+   "date": "2015-08-25T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_1_20150825_20151103",
+   "date": "2015-08-25T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_1_20141015_20141202",
+   "date": "2014-10-15T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_1_20141015_20141202",
+   "date": "2014-10-15T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_1_20140921_20141028",
+   "date": "2014-09-21T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_1_20140921_20141028",
+   "date": "2014-09-21T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_1_20140921_20141028",
+   "date": "2014-09-21T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_1_20140921_20141028",
+   "date": "2014-09-21T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_1_20130711_20130924",
+   "date": "2013-07-11T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_1_20130711_20130924",
+   "date": "2013-07-11T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_nw_15_1_20120626_20120815",
+   "date": "2012-06-26T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109549_ne_15_1_20120626_20120815",
+   "date": "2012-06-26T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_sw_15_1_20120626_20120815",
+   "date": "2012-06-26T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ne_m_4109541_se_15_1_20120626_20120815",
+   "date": "2012-06-26T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109549_ne_15_1_20110825_20110929",
+   "date": "2011-08-25T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  },
+  {
+   "id": "ia_m_4109541_se_15_1_20110825_20110929",
+   "date": "2011-08-25T00:00:00Z",
+   "gsd": 1.0,
+   "assets": [
+    "image",
+    "metadata",
+    "tilejson",
+    "thumbnail"
+   ]
+  }
+ ],
+ "3dep-lidar-dsm": [
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-dsm-2m-9-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-dsm-2m-10-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  }
+ ],
+ "3dep-lidar-dtm": [
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-dtm-2m-9-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-dtm-2m-10-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  }
+ ],
+ "3dep-lidar-hag": [
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-hag-2m-9-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018-hag-2m-10-10",
+   "date": "2018-01-01T00:00:00.000000Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "thumbnail",
+    "rendered_preview"
+   ]
+  }
+ ],
+ "ms-buildings": [
+  {
+   "id": "United-States_2022-07-06",
+   "date": "2022-07-06T00:00:00Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "rendered_preview"
+   ]
+  },
+  {
+   "id": "United-States_2022-06-14",
+   "date": "2022-06-14T00:00:00Z",
+   "gsd": null,
+   "assets": [
+    "data",
+    "tilejson",
+    "rendered_preview"
+   ]
+  }
+ ],
+ "ept": [
+  {
+   "name": "ARRA-LFTNE_ConnecticutZ18_2010",
+   "id": 85,
+   "count": 1619446898,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_ConnecticutZ18_2010/ept.json"
+  },
+  {
+   "name": "ARRA-LFTNE_ConnecticutZ19_2011",
+   "id": 86,
+   "count": 1149839529,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_ConnecticutZ19_2011/ept.json"
+  },
+  {
+   "name": "ARRA-LFTNE_Massachusetts_2011",
+   "id": 87,
+   "count": 18400553200,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_Massachusetts_2011/ept.json"
+  },
+  {
+   "name": "ARRA-LFTNE_NewHampshire_2011",
+   "id": 88,
+   "count": 3175802318,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_NewHampshire_2011/ept.json"
+  },
+  {
+   "name": "ARRA-LFTNE_NewYork_2010",
+   "id": 89,
+   "count": 1932340599,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_NewYork_2010/ept.json"
+  },
+  {
+   "name": "ARRA-LFTNE_RhodeIsland_2011",
+   "id": 90,
+   "count": 9901691046,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-LFTNE_RhodeIsland_2011/ept.json"
+  },
+  {
+   "name": "ARRA-NE_PlatteRiver_2010",
+   "id": 95,
+   "count": 1139155583,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/ARRA-NE_PlatteRiver_2010/ept.json"
+  },
+  {
+   "name": "IA_Eastern_1_2019",
+   "id": 459,
+   "count": 154630110433,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Eastern_1_2019/ept.json"
+  },
+  {
+   "name": "IA_Eastern_2_2019",
+   "id": 460,
+   "count": 90121793878,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Eastern_2_2019/ept.json"
+  },
+  {
+   "name": "IA_Eastern_3_2019",
+   "id": 461,
+   "count": 99896983309,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Eastern_3_2019/ept.json"
+  },
+  {
+   "name": "IA_FullState",
+   "id": 462,
+   "count": 167692896718,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_FullState/ept.json"
+  },
+  {
+   "name": "IA_NorthCentral_1_2020",
+   "id": 463,
+   "count": 49774341127,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_NorthCentral_1_2020/ept.json"
+  },
+  {
+   "name": "IA_NorthCentral_2_2020",
+   "id": 464,
+   "count": 60040043143,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_NorthCentral_2_2020/ept.json"
+  },
+  {
+   "name": "IA_NorthCentral_3_2020",
+   "id": 465,
+   "count": 71831674676,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_NorthCentral_3_2020/ept.json"
+  },
+  {
+   "name": "IA_SouthCentral_1_2020",
+   "id": 466,
+   "count": 44835699695,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_SouthCentral_1_2020/ept.json"
+  },
+  {
+   "name": "IA_SouthCentral_2_2020",
+   "id": 467,
+   "count": 34009977689,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_SouthCentral_2_2020/ept.json"
+  },
+  {
+   "name": "IA_SouthCentral_3_2020",
+   "id": 468,
+   "count": 78592906144,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_SouthCentral_3_2020/ept.json"
+  },
+  {
+   "name": "IA_Western_1_2020",
+   "id": 469,
+   "count": 41196791764,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Western_1_2020/ept.json"
+  },
+  {
+   "name": "IA_Western_2_2020",
+   "id": 470,
+   "count": 78997864806,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Western_2_2020/ept.json"
+  },
+  {
+   "name": "IA_Western_3_2020",
+   "id": 471,
+   "count": 78914463513,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/IA_Western_3_2020/ept.json"
+  },
+  {
+   "name": "KS_DouglasCounty_2006",
+   "id": 588,
+   "count": 1195526405,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/KS_DouglasCounty_2006/ept.json"
+  },
+  {
+   "name": "MA_NE_CMGP_Sandy_Z19_A1_2015",
+   "id": 673,
+   "count": 22301225395,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/MA_NE_CMGP_Sandy_Z19_A1_2015/ept.json"
+  },
+  {
+   "name": "NE_CherryBrownCuster_Partial_1_2020",
+   "id": 917,
+   "count": 40149392469,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_CherryBrownCuster_Partial_1_2020/ept.json"
+  },
+  {
+   "name": "NE_CumingCo_2010",
+   "id": 918,
+   "count": 1774479273,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_CumingCo_2010/ept.json"
+  },
+  {
+   "name": "NE_NIROC-PapioCo_2010",
+   "id": 919,
+   "count": 168824528,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_NIROC-PapioCo_2010/ept.json"
+  },
+  {
+   "name": "NE_Niobrara_Topobathy_2018",
+   "id": 920,
+   "count": 8635761867,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Niobrara_Topobathy_2018/ept.json"
+  },
+  {
+   "name": "NE_Northeast_1_2020",
+   "id": 921,
+   "count": 31014360665,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Northeast_1_2020/ept.json"
+  },
+  {
+   "name": "NE_Northeast_2_2020",
+   "id": 922,
+   "count": 46465122429,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Northeast_2_2020/ept.json"
+  },
+  {
+   "name": "NE_Northeast_3_2020",
+   "id": 923,
+   "count": 16168282202,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Northeast_3_2020/ept.json"
+  },
+  {
+   "name": "NE_Northeast_Phase2_1_2020",
+   "id": 924,
+   "count": 66427299575,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Northeast_Phase2_1_2020/ept.json"
+  },
+  {
+   "name": "NE_Northeast_Phase2_2_2020",
+   "id": 925,
+   "count": 101820701491,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Northeast_Phase2_2_2020/ept.json"
+  },
+  {
+   "name": "NE_PostSpringFlood_OrthoLidar_B1_2019",
+   "id": 926,
+   "count": 14160612378,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_PostSpringFlood_OrthoLidar_B1_2019/ept.json"
+  },
+  {
+   "name": "NE_PostSpringFlood_OrthoLidar_TL_2019",
+   "id": 927,
+   "count": 3255144866,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_PostSpringFlood_OrthoLidar_TL_2019/ept.json"
+  },
+  {
+   "name": "NE_Rainwater-1_2009",
+   "id": 928,
+   "count": 2104051328,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Rainwater-1_2009/ept.json"
+  },
+  {
+   "name": "NE_Rainwater-2_2009",
+   "id": 929,
+   "count": 27418644236,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Rainwater-2_2009/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B1_2018",
+   "id": 930,
+   "count": 28570618947,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B1_2018/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B2_2018",
+   "id": 931,
+   "count": 29986142462,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B2_2018/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B3_2018",
+   "id": 932,
+   "count": 32285409825,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B3_2018/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B4A_2018",
+   "id": 933,
+   "count": 23028524400,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B4A_2018/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B4B_2018",
+   "id": 934,
+   "count": 13458068410,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B4B_2018/ept.json"
+  },
+  {
+   "name": "NE_SouthernNE_B5_2018",
+   "id": 935,
+   "count": 1790755592,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_SouthernNE_B5_2018/ept.json"
+  },
+  {
+   "name": "NE_Southwest_1_2020",
+   "id": 936,
+   "count": 50250364400,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Southwest_1_2020/ept.json"
+  },
+  {
+   "name": "NE_Southwest_2_2020",
+   "id": 937,
+   "count": 73381920088,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Southwest_2_2020/ept.json"
+  },
+  {
+   "name": "NE_Statewide_1_D23",
+   "id": 938,
+   "count": 163692332883,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Statewide_1_D23/ept.json"
+  },
+  {
+   "name": "NE_Statewide_2_D23",
+   "id": 939,
+   "count": 242550395074,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Statewide_2_D23/ept.json"
+  },
+  {
+   "name": "NE_Statewide_3_D23",
+   "id": 940,
+   "count": 236367325533,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NE_Statewide_3_D23/ept.json"
+  },
+  {
+   "name": "NV_NyeNE_1_D23",
+   "id": 1017,
+   "count": 208309483234,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NV_NyeNE_1_D23/ept.json"
+  },
+  {
+   "name": "USGS_LPC_IL_District5_DouglasCo_2012_LAS_2018",
+   "id": 1461,
+   "count": 3547313434,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IL_District5_DouglasCo_2012_LAS_2018/ept.json"
+  },
+  {
+   "name": "USGS_LPC_MA_NE_CMGP_Sandy_Z18_2013",
+   "id": 1606,
+   "count": 10313931660,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_MA_NE_CMGP_Sandy_Z18_2013/ept.json"
+  },
+  {
+   "name": "USGS_LPC_MA_NE_CMGP_Sandy_Z19_A2_2015_LAS_2017",
+   "id": 1607,
+   "count": 4907747,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_MA_NE_CMGP_Sandy_Z19_A2_2015_LAS_2017/ept.json"
+  },
+  {
+   "name": "USGS_LPC_MN_Phase1_DouglasCO_2010_LAS_2016",
+   "id": 1697,
+   "count": 2092702035,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_MN_Phase1_DouglasCO_2010_LAS_2016/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_Eastern_UA_2016_LAS_2018",
+   "id": 1802,
+   "count": 27922455037,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_Eastern_UA_2016_LAS_2018/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_Hat_White_Cherry_UTM13_2016_LAS_2019",
+   "id": 1803,
+   "count": 1511558083,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_Hat_White_Cherry_UTM13_2016_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_Hat_White_Cherry_UTM14_2016_LAS_2019",
+   "id": 1804,
+   "count": 29020513576,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_Hat_White_Cherry_UTM14_2016_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_Hat_White_Holt_2016_LAS_2019",
+   "id": 1805,
+   "count": 20897857099,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_Hat_White_Holt_2016_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_MO_Elkhorn_2011_LAS_2018",
+   "id": 1806,
+   "count": 3484763250,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_MO_Elkhorn_2011_LAS_2018/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM14_2017_LAS_2019",
+   "id": 1807,
+   "count": 11759238062,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM14_2017_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM15_2017_LAS_2019",
+   "id": 1808,
+   "count": 9863396622,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM15_2017_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM15_TL_2017_LAS_2019",
+   "id": 1809,
+   "count": 347399321,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_NRCS_OrthoLidar_B1_UTM15_TL_2017_LAS_2019/ept.json"
+  },
+  {
+   "name": "USGS_LPC_NE_NRCS_OrthoLidar_B4_2017_LAS_2019",
+   "id": 1810,
+   "count": 25692868728,
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NE_NRCS_OrthoLidar_B4_2017_LAS_2019/ept.json"
+  }
+ ],
+ "osm": {
+  "n": 10241,
+  "height": 37,
+  "levels": 545,
+  "parts": 172,
+  "tall": [
+   [
+    206.0,
+    "Mutual of Omaha Headquarters Tower"
+   ],
+   [
+    206.0,
+    "Mutual of Omaha Headquarters Tower"
+   ],
+   [
+    193.0,
+    "First National Bank Tower"
+   ],
+   [
+    145.7,
+    "Woodmen Tower"
+   ],
+   [
+    93.0,
+    "Union Pacific Center"
+   ],
+   [
+    77.0,
+    null
+   ],
+   [
+    75.0,
+    "Omaha World Herald Building"
+   ],
+   [
+    65.0,
+    null
+   ],
+   [
+    42.0,
+    "Regis Building"
+   ],
+   [
+    40.0,
+    "Mutual of Omaha Parking"
+   ],
+   [
+    36.0,
+    null
+   ],
+   [
+    35.0,
+    "The Greenhouse"
+   ],
+   [
+    32.0,
+    "The Farnam, Autograph Collection"
+   ],
+   [
+    32.0,
+    null
+   ],
+   [
+    26.0,
+    "13th & Capitol Garage"
+   ],
+   [
+    26.0,
+    "Courtyard Omaha Downtown/Old Market Area"
+   ],
+   [
+    25.0,
+    "Hilton Garden Inn Omaha Downtown / Old Market Area"
+   ],
+   [
+    24.0,
+    null
+   ],
+   [
+    22.0,
+    "Creighton Hall"
+   ],
+   [
+    20.0,
+    "Ford Warehouse Lofts"
+   ],
+   [
+    20.0,
+    null
+   ],
+   [
+    18.8,
+    null
+   ],
+   [
+    18.0,
+    "Holland Performing Arts Center"
+   ],
+   [
+    16.0,
+    null
+   ],
+   [
+    16.0,
+    "Gavilon"
+   ]
+  ]
+ }
+}
