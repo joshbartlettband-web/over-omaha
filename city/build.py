@@ -88,7 +88,9 @@ dtm = np.where(np.isnan(dtm), sea + np.nan_to_num(REP['dtm_minus_seamless']), dt
 if np.isnan(dtm).any(): dtm = dtm[tuple(ndi.distance_transform_edt(np.isnan(dtm), return_distances=False, return_indices=True))]
 hag = np.where(HAVE, dsm - dtm, 0)
 smooth = ndi.gaussian_filter(dtm, 2)
-def at(a, x, y): return ndi.map_coordinates(a, [(B[3] - np.asarray(y, float)) / HR - .5, (np.asarray(x, float) - B[0]) / HR - .5], order=1, mode='nearest')
+def at(a, x, y):
+    r = ndi.map_coordinates(a, [np.atleast_1d((B[3] - np.asarray(y, float)) / HR - .5), np.atleast_1d((np.asarray(x, float) - B[0]) / HR - .5)], order=1, mode='nearest')
+    return r if np.ndim(x) else r[0]
 
 # ---------- OpenStreetMap ----------
 sw, ne = wgs.transform(X0, Y0), wgs.transform(X1, Y1); bb = f'{sw[1]-.002},{sw[0]-.004},{ne[1]+.002},{ne[0]+.004}'
