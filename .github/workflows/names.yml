@@ -1,0 +1,10 @@
+name: List landmarks
+on:
+  push:
+    branches: [city-names]
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 city/names.py
