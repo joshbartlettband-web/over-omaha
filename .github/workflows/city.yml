@@ -3,14 +3,31 @@ on:
   push:
     branches: [city-data]
     paths: ['city/**.py', '.github/workflows/city.yml']
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: city
+  cancel-in-progress: true
 jobs:
-  probe:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - run: python3 city/probe.py
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       - run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add city; git commit -m "Data survey" && git push
+          pip install -q "numpy<3" rasterio scipy shapely pyproj pillow mapbox_earcut
+          curl -sSLo k.deb https://github.com/KhronosGroup/KTX-Software/releases/download/v4.3.2/KTX-Software-4.3.2-Linux-x86_64.deb && sudo dpkg -i k.deb
+      - name: Build
+        run: python -u city/build.py /tmp/out 2>&1 | tee /tmp/log.txt; exit ${PIPESTATUS[0]}
+      - name: Save the finished city, without history
+        if: always()
+        run: |
+          git config --global user.name "github-actions[bot]"; git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/pub && cd /tmp/pub && git init -q -b city-build
+          if [ -f /tmp/report.json ]; then cp -r /tmp/out city; cp /tmp/report.json /tmp/preview.jpg .; B=city-build; else B=city-log; fi
+          tail -c 9000 /tmp/log.txt > log.txt
+          git add -A && git commit -qm "Finished city"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:$B

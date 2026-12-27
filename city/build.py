@@ -1,0 +1,302 @@
+"""Builds the Over Omaha city model from public data. Runs on GitHub Actions.
+
+Aerial photos: USDA NAIP (public domain). Terrain and heights: USGS 3DEP lidar (public domain).
+Buildings, water and bridges: OpenStreetMap contributors (ODbL). No Google content is used.
+Output coordinates match the simulator: x west, y up, z north, metres from HOME.
+"""
+import json, os, re, sys, math, gzip, subprocess, urllib.request, urllib.parse, time, collections
+import numpy as np, rasterio, mapbox_earcut as earcut
+from rasterio.vrt import WarpedVRT
+from rasterio.enums import Resampling
+from rasterio.transform import from_origin
+from rasterio.features import rasterize
+from scipy import ndimage as ndi
+from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
+from shapely.ops import polygonize, unary_union
+from shapely.strtree import STRtree
+from shapely import affinity
+from PIL import Image
+import pyproj
+pyproj.network.set_network_enabled(True)
+
+HOME = (41.2565, -95.9345, 285.0)
+CH, NX, NY, TEX = 640, 8, 9, 2048               # chunk size in metres, grid, texture pixels
+UTM = 'EPSG:26915'
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); REP = {}
+ll = pyproj.Transformer.from_crs(4326, 26915, always_xy=True)
+cx, cy = ll.transform(-95.935, 41.260)
+X0, Y1 = round(cx - NX * CH / 2), round(cy + NY * CH / 2)   # north-west corner
+X1, Y0 = X0 + NX * CH, Y1 - NY * CH
+AREA = box(X0, Y0, X1, Y1)
+to3d = pyproj.Transformer.from_crs('EPSG:26915+5703', 'EPSG:4979', always_xy=True)
+topo = pyproj.Transformer.from_pipeline(f'+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=cart +ellps=WGS84 +step +proj=topocentric +ellps=WGS84 +lat_0={HOME[0]} +lon_0={HOME[1]} +h_0={HOME[2]}')
+def local(x, y, z):
+    lo, la, h = to3d.transform(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float))
+    e, n, u = topo.transform(lo, la, h)
+    return np.stack([-e, u, n], -1)
+REP['geoid_check'] = [float(v) for v in to3d.transform(cx, cy, 300.0)]
+
+UA = {'User-Agent': 'over-omaha city builder (github.com/joshbartlettband-web/over-omaha)'}
+def get(u, d=None, h={}):
+    for k in range(4):
+        try: return urllib.request.urlopen(urllib.request.Request(u, data=d, headers={**UA, **h}), timeout=240).read()
+        except Exception as e:
+            print('retry', u[:80], e); time.sleep(15 * (k + 1))
+    raise SystemExit('could not fetch ' + u)
+PC = 'https://planetarycomputer.microsoft.com/api/'
+wgs = pyproj.Transformer.from_crs(26915, 4326, always_xy=True)
+def items(col, b, pick=lambda f: True):
+    x = [wgs.transform(b[i], b[j]) for i in (0, 2) for j in (1, 3)]
+    bb = [min(p[0] for p in x), min(p[1] for p in x), max(p[0] for p in x), max(p[1] for p in x)]
+    r = json.loads(get(PC + 'stac/v1/search', json.dumps({'collections': [col], 'bbox': bb, 'limit': 400}).encode(), {'Content-Type': 'application/json'}))['features']
+    tok = json.loads(get(PC + 'sas/v1/token/' + col))['token']
+    return [(f, tok) for f in r if pick(f)]
+os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_MAX_RETRY='5', GDAL_HTTP_RETRY_DELAY='3', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif', GDAL_CACHEMAX='1500')
+def mosaic(its, asset, b, res, bands, rs, nod=None):
+    w, h = round((b[2] - b[0]) / res), round((b[3] - b[1]) / res)
+    out = np.full((len(bands), h, w), np.nan, 'float32'); T = from_origin(b[0], b[3], res, res)
+    for f, tok in its:
+        if not np.isnan(out[0]).any(): break
+        with rasterio.open('/vsicurl/' + f['assets'][asset]['href'] + '?' + tok) as s, WarpedVRT(s, crs=UTM, transform=T, width=w, height=h, resampling=rs, add_alpha=s.nodata is None, nodata=s.nodata) as v:
+            a = v.read(bands).astype('float32')
+            ok = (v.read(v.count) > 0) if s.nodata is None else (a[0] != s.nodata) & (a[0] > -1000)
+            if nod is not None: ok &= ~(a[:3].sum(0) <= nod)
+        m = ok & np.isnan(out[0]); out[:, m] = a[:, m]
+    return out
+newest = lambda p: sorted(p, key=lambda q: (q[0]['id'][:2] == 'ne', q[0]['properties'].get('datetime') or ''), reverse=True)
+
+# ---------- terrain and heights ----------
+PAD = 60; B = (X0 - PAD, Y0 - PAD, X1 + PAD, Y1 + PAD); HR = 2.0
+dtm = mosaic(items('3dep-lidar-dtm', B), 'data', B, HR, [1], Resampling.bilinear)[0]
+dsm = mosaic(items('3dep-lidar-dsm', B), 'data', B, HR, [1], Resampling.nearest)[0]
+sea = mosaic(items('3dep-seamless', B, lambda f: f['properties'].get('gsd') == 10), 'data', B, HR, [1], Resampling.bilinear)[0]
+REP['dtm'] = [float(np.nanmin(dtm)), float(np.nanmedian(dtm)), float(np.nanmax(dtm)), float(np.isnan(dtm).mean())]
+REP['dtm_minus_seamless'] = float(np.nanmedian(dtm - sea))
+HAVE = ~np.isnan(dsm) & ~np.isnan(dtm)
+dtm = np.where(np.isnan(dtm), sea + np.nan_to_num(REP['dtm_minus_seamless']), dtm)
+if np.isnan(dtm).any(): dtm = dtm[tuple(ndi.distance_transform_edt(np.isnan(dtm), return_distances=False, return_indices=True))]
+hag = np.where(HAVE, dsm - dtm, 0)
+smooth = ndi.gaussian_filter(dtm, 2)
+def at(a, x, y): return ndi.map_coordinates(a, [(B[3] - np.asarray(y, float)) / HR - .5, (np.asarray(x, float) - B[0]) / HR - .5], order=1, mode='nearest')
+
+# ---------- OpenStreetMap ----------
+sw, ne = wgs.transform(X0, Y0), wgs.transform(X1, Y1); bb = f'{sw[1]-.002},{sw[0]-.004},{ne[1]+.002},{ne[0]+.004}'
+q = f'''[out:json][timeout:220];(way["building"]({bb});relation["building"]({bb});way["building:part"]({bb});relation["building:part"]({bb});
+way["natural"="water"]({bb});relation["natural"="water"]({bb});way["bridge"]["highway"]({bb});way["bridge"]["railway"]({bb});way["man_made"="bridge"]({bb});
+nwr["bridge:support"]({bb});nwr["man_made"~"tower|chimney|mast"]({bb}););out geom;'''
+osm = json.loads(get('https://overpass-api.de/api/interpreter', urllib.parse.urlencode({'data': q}).encode()))['elements']
+def pts(g): x, y = ll.transform([p['lon'] for p in g if p], [p['lat'] for p in g if p]); return list(zip(x, y))
+def polys(e):
+    if e['type'] == 'way':
+        p = pts(e.get('geometry', [])); return [Polygon(p).buffer(0)] if len(p) > 3 and p[0] == p[-1] else []
+    o = [LineString(pts(m['geometry'])) for m in e.get('members', []) if m.get('role') != 'inner' and len(m.get('geometry') or []) > 1]
+    i = [LineString(pts(m['geometry'])) for m in e.get('members', []) if m.get('role') == 'inner' and len(m.get('geometry') or []) > 1]
+    if not o: return []
+    A = unary_union(list(polygonize(unary_union(o)))); H = unary_union(list(polygonize(unary_union(i)))) if i else None
+    return [A.difference(H) if H else A]
+def flat(g): return [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > 4]
+num = lambda s: float(re.sub(r'[^0-9.]', '', s) or 0) * (.3048 if re.search(r"ft|'", s) else 1) if s else 0
+B_, P_, water, bridges, misc = [], [], [], [], []
+for e in osm:
+    t = e.get('tags', {})
+    if 'building:part' in t and t['building:part'] != 'no': P_ += [(p, t) for g in polys(e) for p in flat(g)]
+    elif 'building' in t and t['building'] != 'no': B_ += [(p, t) for g in polys(e) for p in flat(g)]
+    elif t.get('natural') == 'water': water += [p for g in polys(e) for p in flat(g)]
+    elif 'bridge' in t and e['type'] == 'way' and ('highway' in t or 'railway' in t): bridges.append((LineString(pts(e['geometry'])), t))
+    else: misc.append([e['type'], t, (pts([e])[0] if e['type'] == 'node' else None)])
+REP['misc'] = misc[:40]; REP['kerrey'] = [[t, round(l.length), [round(v) for v in l.bounds]] for l, t in bridges if 'Kerrey' in json.dumps(t)]
+tree = STRtree([p for p, _ in P_]) if P_ else None
+solid = []
+for p, t in B_:
+    if tree is not None:
+        inside = [P_[i][0] for i in tree.query(p) if P_[i][0].centroid.within(p.buffer(1))]
+        if inside and unary_union(inside).area > .6 * p.area: continue
+    solid.append((p, t))
+solid += P_
+REP['buildings'] = [len(B_), len(P_), len(solid), len(water), len(bridges)]
+
+# ---------- aerial photo ----------
+RES = CH / TEX; PB = (X0, Y0, X1, Y1)
+naip = newest(items('naip', PB)); REP['naip'] = [f['id'] for f, _ in naip[:6]]
+photo = mosaic(naip, 'image', PB, RES, [1, 2, 3, 4], Resampling.cubic, nod=0)
+photo = np.nan_to_num(photo, nan=90)
+rgb = photo[:3]; ndvi = (photo[3] - rgb[0]) / (photo[3] + rgb[0] + 1)
+s = rgb[:, ::16, ::16].reshape(3, -1); lo, hi = np.percentile(s, 1, 1), np.percentile(s, 99.3, 1); REP['levels'] = [lo.tolist(), hi.tolist()]
+def grade(a, lo=lo, hi=hi):
+    a = np.clip((a - (lo * .85)[:, None, None]) / (hi - lo * .85)[:, None, None], 0, 1) ** .92
+    g = a.mean(0, keepdims=True); return np.clip((g + (a - g) * 1.22) * 255, 0, 255).astype('uint8').transpose(1, 2, 0)
+def ktx(img, name, q=170):
+    Image.fromarray(img).save('/tmp/t.png'); subprocess.run(['toktx', '--t2', '--encode', 'etc1s', '--clevel', '2', '--qlevel', str(q), '--genmipmap', '--assign_oetf', 'srgb', '--assign_primaries', 'bt709', f'{OUT}/{name}.ktx2', '/tmp/t.png'], check=True)
+view = grade(rgb)
+Image.fromarray(view[::8, ::8]).save('/tmp/preview.jpg', quality=85)
+
+# ---------- meshes ----------
+Q = .02
+class Buf:
+    def __init__(s): s.v, s.a, s.i, s.n = [], [], [], 0
+    def add(s, v, a, i): s.v.append(v); s.a.append(a); s.i.append(np.asarray(i, 'uint32') + s.n); s.n += len(v)
+def quads(n): k = np.arange(n) * 4; return np.stack([k, k + 1, k + 2, k + 2, k + 1, k + 3], -1).ravel()
+def seedof(p): return int(abs(p.centroid.x * 13.7 + p.centroid.y * 7.3)) % 251
+BRICK = [(142, 84, 66), (158, 98, 74), (124, 74, 60), (170, 118, 92), (112, 78, 66)]; STONE = [(196, 184, 164), (178, 170, 158), (206, 198, 184), (160, 150, 138), (188, 172, 146)]
+SIDE = [(214, 208, 196), (190, 196, 196), (176, 164, 146), (222, 218, 210), (150, 160, 166), (198, 182, 150)]; GLASS = [(92, 116, 134), (104, 122, 130), (84, 104, 124)]
+def hexcol(s):
+    m = re.fullmatch(r'#?([0-9a-fA-F]{6})', s or ''); return tuple(int(m[1][i:i + 2], 16) for i in (0, 2, 4)) if m else None
+chunks = collections.defaultdict(lambda: dict(wall=Buf(), roof=Buf(), hwall=Buf(), hroof=Buf(), tree=[]))
+def key(x, y): i, j = int((x - X0) // CH), int((Y1 - y) // CH); return (i, j) if 0 <= i < NX and 0 <= j < NY else None
+def centre(k): return X0 + (k[0] + .5) * CH, Y1 - (k[1] + .5) * CH
+def uv(k, x, y): return np.stack([(np.asarray(x) - X0 - k[0] * CH) / CH, (Y1 - k[1] * CH - np.asarray(y)) / CH], -1)
+big = Image.fromarray(view[::4, ::4]); small = np.asarray(big).astype(int)
+def colour(p): r, c = int((Y1 - p.y) / (RES * 4)), int((p.x - X0) / (RES * 4)); a = small[max(0, r - 2):r + 3, max(0, c - 2):c + 3].reshape(-1, 3); return a.mean(0) if len(a) else np.array([128] * 3)
+def walls(buf, ring, z0, z1, col, kind, seed, zt=None):
+    r = np.asarray(ring)[:, :2]; a, b = r[:-1], r[1:]; L = np.hypot(*(b - a).T); keep = L > .15; a, b, L = a[keep], b[keep], L[keep]; n = len(a)
+    if not n: return
+    st = np.concatenate([[0], np.cumsum(L)[:-1]]); x = np.stack([a[:, 0], b[:, 0], a[:, 0], b[:, 0]], -1).ravel(); y = np.stack([a[:, 1], b[:, 1], a[:, 1], b[:, 1]], -1).ravel()
+    z = np.tile([z0 - 4, z0 - 4, z1, z1], n); v = local(x, y, z)
+    att = np.zeros((n * 4, 8), 'float64'); att[:, 0] = np.stack([st * 0, L, st * 0, L], -1).ravel(); att[:, 1] = np.tile([-4, -4, z1 - z0, z1 - z0], n)
+    att[:, 2] = np.repeat(L, 4); att[:, 3] = z1 - z0; att[:, 4:7] = col; att[:, 7] = kind * 32 + seed % 32
+    buf.add(v, att, quads(n))
+skipped = 0; heights = collections.Counter()
+for p, t in solid:
+    p = p.simplify(.25); 
+    if p.is_empty or p.geom_type != 'Polygon' or p.area < 12: continue
+    p = Polygon(p.exterior if p.exterior.is_ccw else p.exterior.coords[::-1], p.interiors)
+    k = key(p.centroid.x, p.centroid.y)
+    if not k: skipped += 1; continue
+    ex = np.asarray(p.exterior.coords); z0 = float(at(smooth, ex[:, 0], ex[:, 1]).min()); typ = t.get('building', t.get('building:part', 'yes'))
+    h = num(t.get('height')); src = 'tag'; lid = None
+    r0, r1 = int((B[3] - p.bounds[3]) / HR), int((B[3] - p.bounds[1]) / HR) + 1; c0, c1 = int((p.bounds[0] - B[0]) / HR), int((p.bounds[2] - B[0]) / HR) + 1
+    m = rasterize([(p.buffer(-1) if p.buffer(-1).area > 8 else p, 1)], (r1 - r0, c1 - c0), transform=from_origin(B[0] + c0 * HR, B[3] - r0 * HR, HR, HR)).astype(bool)
+    w = hag[r0:r1, c0:c1]
+    if m.shape == w.shape and (m & HAVE[r0:r1, c0:c1]).sum() > 2: lid = float(np.percentile(w[m], 70))
+    if not h and lid and lid > 2.2: h, src = lid, 'lidar'
+    if not h and num(t.get('building:levels')): h, src = num(t['building:levels']) * 3.4 + 1, 'levels'
+    house = typ in ('house', 'detached', 'residential', 'garage', 'shed', 'semidetached_house', 'hut', 'garages') or (typ == 'yes' and p.area < 260 and (h or 5) < 10)
+    if not h: h, src = (5.5 if house else 7), 'guess'
+    heights[src] += 1; zb = z0 + num(t.get('min_height')); z1 = z0 + h; sd = seedof(p); c = chunks[k]
+    col = hexcol(t.get('building:colour'))
+    if house: kind, base = 0, SIDE[sd % 6] if sd % 3 else BRICK[sd % 5]
+    elif h > 60 or 'glass' in t.get('building:material', ''): kind, base = (3, GLASS[sd % 3]) if ('glass' in t.get('building:material', 'glass')) and sd % 3 else (2, STONE[sd % 5])
+    elif p.area > 2500 and h < 14: kind, base = 4, STONE[sd % 5]
+    else: kind, base = (1, BRICK[sd % 5]) if sd % 5 < 3 else (2, STONE[sd % 5])
+    n = t.get('name', '')
+    if 'First National' in n: kind, col = 2, (188, 176, 160)
+    if 'Woodmen' in n: kind, col = 2, (206, 202, 194)
+    if 'Mutual of Omaha H' in n: kind, col = 3, (120, 146, 164)
+    if 'Union Pacific Center' in n: kind, col = 3, (96, 122, 132)
+    base = col or base
+    W, R = (c['hwall'], c['hroof']) if house else (c['wall'], c['roof'])
+    mr = p.minimum_rotated_rectangle
+    if house and p.area < 420 and p.area / mr.area > .82 and mr.geom_type == 'Polygon':      # gabled roof
+        q4 = np.asarray(mr.exterior.coords)[:4]
+        if np.hypot(*(q4[1] - q4[0])) < np.hypot(*(q4[2] - q4[1])): q4 = np.roll(q4, -1, 0)
+        if not Polygon(q4).exterior.is_ccw: q4 = q4[[1, 0, 3, 2]]
+        half = np.hypot(*(q4[2] - q4[1])) / 2; rise = min(half * .62, 3.6); ze = max(z1 - rise * .75, z0 + 2.4); zr = ze + rise
+        walls(W, np.vstack([q4, q4[:1]]), zb, ze, base, 0, sd)
+        ma, mb = (q4[0] + q4[3]) / 2, (q4[1] + q4[2]) / 2; ov = (q4[1] - q4[0]) / max(np.hypot(*(q4[1] - q4[0])), .1) * .4; ma2, mb2 = ma - ov, mb + ov
+        rp = np.array([q4[0], q4[1], mb2, ma2, q4[2], q4[3], mb2, ma2]); rz = np.array([ze - .2, ze - .2, zr, zr, ze - .2, ze - .2, zr, zr])
+        R.add(local(rp[:, 0], rp[:, 1], rz), np.concatenate([uv(k, rp[:, 0], rp[:, 1]), np.full((8, 1), -1.)], 1), [0, 1, 2, 0, 2, 3, 4, 5, 7, 4, 7, 6])
+        gp = np.array([q4[1], q4[2], mb, q4[3], q4[0], ma]); att = np.zeros((6, 8)); att[:, 4:7] = base; att[:, 7] = sd % 32; att[:, 2] = 1; att[:, 3] = 1; att[:, 1] = 1
+        W.add(local(gp[:, 0], gp[:, 1], [ze, ze, zr] * 2), att, [0, 1, 2, 3, 4, 5]); continue
+    for ring in [p.exterior, *p.interiors]: walls(W, ring.coords, zb, z1 + (0 if house else .8), base, kind, sd)
+    rings = [np.asarray(r.coords)[:-1, :2] for r in [p.exterior, *p.interiors]]; v2 = np.vstack(rings); idx = earcut.triangulate_float64(v2, np.cumsum([len(r) for r in rings]).astype('uint32'))
+    grey = -1. if h < 38 else float(min(200, max(70, np.mean(base) * .8)))       # tall roofs lean in the photo, so paint them
+    R.add(local(v2[:, 0], v2[:, 1], np.full(len(v2), z1)), np.concatenate([uv(k, v2[:, 0], v2[:, 1]), np.full((len(v2), 1), grey)], 1), idx)
+    if h > 24 and p.area > 350:                                                   # plant room on the roof
+        core = affinity.scale(mr, .42, .42)
+        if core.within(p): r = core.exterior.coords if core.exterior.is_ccw else core.exterior.coords[::-1]; walls(W, r, z1 + 3.9, z1 + 4.2, tuple(np.array(base) * .8), 5, sd); v2 = np.asarray(r)[:-1]; R.add(local(v2[:, 0], v2[:, 1], np.full(4, z1 + 4.2)), np.concatenate([uv(k, v2[:, 0], v2[:, 1]), np.full((4, 1), 120.)], 1), [0, 1, 2, 0, 2, 3])
+REP['heights'] = dict(heights); REP['outside'] = skipped
+
+# bridges: decks at the scanned height, textured from the photo
+nb = 0
+W_ = {'motorway': 14, 'motorway_link': 7, 'trunk': 14, 'primary': 13, 'secondary': 12, 'tertiary': 11, 'residential': 9, 'unclassified': 9, 'service': 6, 'footway': 4, 'cycleway': 4, 'path': 4, 'pedestrian': 6}
+bw = unary_union([p.buffer(0) for p in water]) if water else Polygon()
+kerrey = None
+for l, t in bridges:
+    if l.length < 12: continue
+    lanes = num(t.get('lanes')); wd = num(t.get('width')) or (lanes * 3.7 + 2.5 if lanes else W_.get(t.get('highway'), 5))
+    n = max(2, int(l.length / 12) + 1); P = np.array([l.interpolate(d).coords[0] for d in np.linspace(0, l.length, n)]); g0, g1 = float(at(smooth, *P[0])), float(at(smooth, *P[-1])); f = np.linspace(0, 1, n)
+    deck = np.maximum(g0 + (g1 - g0) * f, at(np.where(HAVE, dsm, dtm), P[:, 0], P[:, 1])); deck = ndi.median_filter(deck, 7, mode='nearest'); deck = np.minimum(deck, np.maximum(g0, g1) + 16)
+    if 'Kerrey' in t.get('name', ''): 
+        wd = 6
+        if kerrey is None or l.length > kerrey[0].length: kerrey = (l, None)
+        rise = 19 * np.clip(np.minimum(f, 1 - f) * 3.2, 0, 1); deck = np.maximum(deck, np.minimum(g0, g1) + rise)
+    deck = ndi.gaussian_filter1d(deck, 1.2, mode='nearest'); d = np.gradient(P, axis=0); nrm = np.stack([-d[:, 1], d[:, 0]], -1) / np.hypot(*d.T)[:, None] * wd / 2; A, C = P + nrm, P - nrm
+    k = key(*P[n // 2]); 
+    if not k: continue
+    c = chunks[k]; x = np.concatenate([A[:, 0], C[:, 0]]); y = np.concatenate([A[:, 1], C[:, 1]]); i = np.arange(n - 1)
+    c['roof'].add(local(x, y, np.tile(deck + .4, 2)), np.concatenate([uv(k, x, y) * 0, np.full((2 * n, 1), 150. if t.get('highway') in ('footway', 'cycleway', 'path', 'pedestrian') else 105.)], 1), np.stack([i, i + n, i + 1, i + 1, i + n, i + n + 1], -1).ravel())
+    for S in (A, C[::-1]):
+        dz = deck if S is A else deck[::-1]; m = len(S) - 1; q4 = np.stack([S[:-1], S[1:], S[:-1], S[1:]], 1).reshape(-1, 2); z = np.stack([dz[:-1] - 1.3, dz[1:] - 1.3, dz[:-1] + 1, dz[1:] + 1], 1).ravel()
+        att = np.zeros((m * 4, 8)); att[:, 1:4] = 1; att[:, 4:7] = (168, 164, 158); att[:, 7] = 5 * 32; c['wall'].add(local(q4[:, 0], q4[:, 1], z), att, quads(m))
+    for j in range(2, n - 2, 4):                                                    # piers
+        if deck[j] - at(smooth, *P[j]) > 4 and wd > 6: r = Point(P[j]).buffer(1.6, 2).exterior.coords; walls(c['wall'], r if Polygon(r).exterior.is_ccw else r[::-1], float(at(smooth, *P[j])), deck[j] - 1, (150, 146, 140), 5, 1)
+    nb += 1
+# Bob Kerrey Pedestrian Bridge: two leaning masts and their cables, from published dimensions
+cables = []
+if kerrey:
+    l = kerrey[0]; over = l.intersection(bw); over = max(over.geoms, key=lambda g: g.length) if hasattr(over, 'geoms') and len(over.geoms) else over
+    a, b = (l.project(Point(over.coords[0])), l.project(Point(over.coords[-1]))) if not over.is_empty and over.geom_type == 'LineString' else (l.length * .3, l.length * .7)
+    a, b = sorted((a, b)); mid = (a + b) / 2; span = min(154, (b - a) * .9); zw = float(at(smooth, *l.interpolate(mid).coords[0])); dz = zw + 17
+    k = key(*l.interpolate(mid).coords[0]); REP['bridge'] = [l.length, a, b, zw]
+    for s, sg in ((mid - span / 2, 1), (mid + span / 2, -1)):
+        p0 = np.array(l.interpolate(s).coords[0]); q0 = np.array(l.interpolate(s + 5).coords[0]); d = (q0 - p0) / np.hypot(*(q0 - p0)); nn = np.array([-d[1], d[0]]); base = p0 + nn * 5 * sg; top = base + nn * 0 - d * 0; H = 64
+        r = Point(base).buffer(2.2, 2).exterior.coords; walls(chunks[k]['wall'], r if Polygon(r).exterior.is_ccw else r[::-1], zw, zw + H, (214, 214, 212), 5, 1)
+        for off in np.linspace(-span * .48, span * .48, 21):
+            if abs(off) < 6: continue
+            e = np.array(l.interpolate(np.clip(s + off, 0, l.length)).coords[0]); cables += [local(base[0], base[1], zw + H - 2 - abs(off) * .12).tolist(), local(e[0], e[1], dz).tolist()]
+REP['bridges'] = nb
+
+# trees from the height scan, where the photo is green
+occ = rasterize([(p.buffer(2.5), 1) for p, _ in solid], hag.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
+nd = np.zeros(hag.shape); st = int(HR / RES); r_ = int(PAD / HR); sub = ndi.uniform_filter(ndvi, 7)[::1]; yy, xx = np.mgrid[0:int(NY * CH / HR), 0:int(NX * CH / HR)]
+nd[r_:r_ + yy.shape[0], r_:r_ + xx.shape[1]] = sub[np.minimum((yy * HR / RES + 3).astype(int), sub.shape[0] - 1), np.minimum((xx * HR / RES + 3).astype(int), sub.shape[1] - 1)]
+canopy = np.where((hag > 3) & (hag < 32) & ~occ & (nd > .08), hag, 0); pk = (canopy == ndi.maximum_filter(canopy, 5)) & (canopy > 3.5)
+rr, cc = np.nonzero(pk); nt = 0
+for r, c in zip(rr, cc):
+    x, y = B[0] + (c + .5) * HR, B[3] - (r + .5) * HR; k = key(x, y)
+    if k: chunks[k]['tree'].append((x, y, float(smooth[r, c]), float(canopy[r, c]), *np.clip(colour(Point(x, y)), 20, 160))); nt += 1
+REP['trees'] = nt
+
+def pack(name, arrays, extra):
+    head, blob = {}, b''
+    for n, a in arrays.items(): head[n] = [a.dtype.name, len(blob), a.size]; blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)
+    j = json.dumps({**extra, 'arrays': head}, separators=(',', ':')).encode(); j += b' ' * (-(len(j) + 4) % 4); open(f'{OUT}/{name}.bin.gz', 'wb').write(gzip.compress(len(j).to_bytes(4, 'little') + j + blob, 9, mtime=0))
+idx, tris = [], collections.Counter(); G = 25
+for j in range(NY):
+    for i in range(NX):
+        k = (i, j); c = chunks[k]; X, Y = centre(k); o = local(X, Y, float(at(smooth, X, Y))); A = {}
+        g = np.linspace(0, 1, G); u, v = np.meshgrid(g, g); x, y = X0 + (i + u) * CH, Y1 - (j + v) * CH; z = at(smooth, x, y); V = local(x.ravel(), y.ravel(), z.ravel())
+        e = np.concatenate([np.arange(G), np.arange(G) * G + G - 1, np.arange(G)[::-1] + G * (G - 1), np.arange(G)[::-1] * G]); S = V[e] - [0, 25, 0]; U = np.stack([u.ravel(), v.ravel()], -1); q0 = np.arange((G - 1) * G).reshape(G - 1, G)[:, :-1].ravel()
+        I = np.stack([q0, q0 + G, q0 + 1, q0 + 1, q0 + G, q0 + G + 1], -1).ravel(); n = len(e); a = np.arange(n - 1); I2 = np.stack([e[a], e[a + 1], G * G + a, G * G + a, e[a + 1], G * G + a + 1], -1).ravel()
+        put = lambda n, V: A.__setitem__(n, np.round((V - o) / Q).clip(-32767, 32767).astype('int16'))
+        put('gp', np.vstack([V, S])); A['gu'] = np.round(np.vstack([U, U[e]]) * 65535).astype('uint16'); A['gi'] = np.concatenate([I, I2]).astype('uint16'); tris['ground'] += len(A['gi']) // 3
+        for n, b in (('w', c['wall']), ('hw', c['hwall'])):
+            if b.n: V, T, I = np.vstack(b.v), np.vstack(b.a), np.concatenate(b.i); put(n + 'p', V); A[n + 'a'] = np.round(T[:, :4] * 20).clip(-32767, 32767).astype('int16'); A[n + 'c'] = np.round(T[:, 4:]).clip(0, 255).astype('uint8'); A[n + 'i'] = I; tris[n] += len(I) // 3
+        for n, b in (('r', c['roof']), ('hr', c['hroof'])):
+            if b.n: V, T, I = np.vstack(b.v), np.vstack(b.a), np.concatenate(b.i); put(n + 'p', V); A[n + 'u'] = np.round(T[:, :2].clip(0, 1) * 65535).astype('uint16'); A[n + 'g'] = np.round(T[:, 2].clip(-1, 255) + 1).clip(0, 255).astype('uint8'); A[n + 'i'] = I; tris[n] += len(I) // 3
+        if c['tree']: T = np.array(c['tree']); put('tp', local(T[:, 0], T[:, 1], T[:, 2])); A['th'] = np.round(T[:, 3] * 8).clip(0, 255).astype('uint8'); A['tc'] = T[:, 4:].astype('uint8')
+        name = f'{i}_{j}'; pack(name, A, {'o': o.tolist()}); idx.append({'n': name, 'o': [round(float(q), 2) for q in o]})
+        im = view[j * TEX:(j + 1) * TEX, i * TEX:(i + 1) * TEX]; ktx(im, name + '_2'); ktx(np.asarray(Image.fromarray(im).resize((1024, 1024), Image.LANCZOS)), name + '_1')
+REP['tris'] = dict(tris)
+# water surface
+WV, WI, nw = [], [], 0
+for p in flat(bw.intersection(AREA)) if not bw.is_empty else []:
+    if p.area < 1500: continue
+    p = p.simplify(1.5); rg = [np.asarray(r.coords)[:-1, :2] for r in [p.exterior, *p.interiors]]; v2 = np.vstack(rg); m = rasterize([(p, 1)], dtm.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
+    if m.sum() < 5: continue
+    z = float(np.percentile(smooth[m], 30)) + .5; ii = earcut.triangulate_float64(v2, np.cumsum([len(r) for r in rg]).astype('uint32')); WV.append(local(v2[:, 0], v2[:, 1], np.full(len(v2), z))); WI.append(ii + nw); nw += len(v2)
+REP['water_vertices'] = nw
+# distant backdrop: the metro at 4 m per pixel
+BS, BN, BT = 8192, 3, 2048; bx, by = (X0 + X1) / 2 - BS * 1.5, (Y0 + Y1) / 2 + BS * 1.5; back = []; BB = (bx, by - BS * BN, bx + BS * BN, by)
+far = newest(items('naip', BB)); yrs = [q for q in far if (q[0]['properties'].get('datetime') or '') > '2022']; it2 = items('3dep-seamless', BB, lambda f: f['properties'].get('gsd') == 10)
+el = mosaic(it2, 'data', BB, 32, [1], Resampling.bilinear)[0]; el[np.isnan(el)] = np.nanmedian(el); el = ndi.gaussian_filter(el, 1) + np.nan_to_num(REP['dtm_minus_seamless'])
+for j in range(BN):
+    for i in range(BN):
+        b = (bx + i * BS, by - (j + 1) * BS, bx + (i + 1) * BS, by - j * BS); hit = [q for q in yrs if box(*q[0]['bbox']).intersects(box(*(lambda w: (min(w[0][0], w[2][0]), min(w[0][1], w[1][1]), max(w[1][0], w[3][0]), max(w[2][1], w[3][1])))([wgs.transform(x, y) for y in (b[1], b[3]) for x in (b[0], b[2])])))]
+        ph = np.nan_to_num(mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0), nan=95); ktx(grade(ph), f'far_{i}_{j}', 140)
+        g = np.linspace(0, 1, 33); u, v = np.meshgrid(g, g); x, y = bx + (i + u) * BS, by - (j + v) * BS; z = ndi.map_coordinates(el, [((by - y) / 32 - .5).ravel(), ((x - bx) / 32 - .5).ravel()], order=1, mode='nearest')
+        inside = ((x > X0 + 5) & (x < X1 - 5) & (y > Y0 + 5) & (y < Y1 - 5)).ravel(); z = z - 6 - inside * 30; back.append(local(x.ravel(), y.ravel(), z).round(1).ravel().tolist())
+C = local([X0, X1, X1, X0], [Y1, Y1, Y0, Y0], [300] * 4)
+pack('extra', {**({'wp': np.vstack(WV).astype('float32'), 'wi': np.concatenate(WI).astype('uint32')} if nw else {}), 'fp': np.array(back, 'float32'), 'cp': np.array(cables, 'float32').ravel()}, {})
+json.dump({'chunks': idx, 'q': Q, 'size': CH, 'corners': C[:, [0, 2]].round(1).tolist(), 'far': BN, 'photo': 'USDA NAIP ' + str(naip[0][0]['properties'].get('datetime'))[:4]}, open(f'{OUT}/index.json', 'w'))
+REP['bytes'] = sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)); json.dump(REP, open('/tmp/report.json', 'w'), indent=1, default=str)
