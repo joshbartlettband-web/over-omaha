@@ -47,7 +47,7 @@ a{color:inherit}
 <label for="key">Map key</label>
 <input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a Cesium ion token or Google key">
 <div id="pairbox"><button id="pair"></button>
-<div id="sendrow" hidden><label for="codein">Code shown in the headset</label><div class="go"><input id="codein" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123 456"><button id="send">Send</button></div></div>
+<div id="sendrow" hidden><label for="codein">Code shown on your phone</label><div class="go"><input id="codein" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123 456"><button id="send">Get key</button></div></div>
 <div id="code" aria-live="polite"></div><p id="pairmsg" role="status"></p></div>
 <label for="place">Start above</label><select id="place"></select>
 <div class="go"><button id="vr" class="main" hidden>Fly in VR</button><button id="flat">Fly on this screen</button></div>
@@ -56,7 +56,8 @@ a{color:inherit}
 <ol><li>Open <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a> on your phone and make a free account.</li>
 <li>Go to Access Tokens and copy your default token.</li>
 <li>Come back to this page on your phone and paste it above.</li>
-<li>Open this page in the headset, press Get key from my phone, and type the code it shows into your phone.</li></ol>
+<li>Tap Send key to headset. It shows a code.</li>
+<li>Open this page in the headset, press Get key from my phone and type that code.</li></ol>
 <p>The key is saved in this browser. It goes to the map service, and to your headset if you send it there.</p></details>
 <details><summary>Controls</summary>
 <ul><li>Right stick: turn, climb and dive</li><li>Left stick: speed up, slow down, slide sideways</li><li>Right trigger: fast. Left trigger: hover</li><li>A or X: next or previous place</li><li>B or Y: show controls</li><li>Click a stick: smooth or stepped turning</li></ul>

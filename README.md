@@ -4,7 +4,7 @@ Fly over the Omaha metro as a bird, in a Quest headset or on any screen.
 
 Play: https://joshbartlettband-web.github.io/over-omaha/
 
-You need a map key: a free Cesium ion access token (https://ion.cesium.com) or a Google Map Tiles API key. Paste it on the start page. It is saved in your browser. To move it to a headset, press **Get key from my phone** there and type the code into this page on your phone. Never commit a key to this repository.
+You need a map key: a free Cesium ion access token (https://ion.cesium.com) or a Google Map Tiles API key. Paste it on the start page. It is saved in your browser. To move it to a headset, tap **Send key to headset** on the phone, then press **Get key from my phone** in the headset and type the code. Never commit a key to this repository.
 
 ## Changing it
 

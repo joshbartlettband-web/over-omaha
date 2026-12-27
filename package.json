@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "3d-tiles-renderer": "0.5.5",
-    "peerjs": "^1.5.5",
     "three": "0.188.0"
   },
   "devDependencies": {
