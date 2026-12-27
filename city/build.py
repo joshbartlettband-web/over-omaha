@@ -11,9 +11,9 @@ from rasterio.vrt import WarpedVRT
 from rasterio.windows import Window
 from rasterio.enums import Resampling
 from rasterio.transform import from_origin
-from rasterio.features import rasterize
+from rasterio.features import rasterize, shapes
 from scipy import ndimage as ndi
-from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
+from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box, shape
 from shapely.ops import polygonize, unary_union, linemerge, snap
 from shapely.strtree import STRtree
 from shapely import affinity
@@ -162,6 +162,16 @@ def quads(n): k = np.arange(n) * 4; return np.stack([k, k + 1, k + 2, k + 2, k +
 def seedof(p): return int(abs(p.centroid.x * 13.7 + p.centroid.y * 7.3)) % 251
 BRICK = [(142, 84, 66), (158, 98, 74), (124, 74, 60), (170, 118, 92), (112, 78, 66)]; STONE = [(196, 184, 164), (178, 170, 158), (206, 198, 184), (160, 150, 138), (188, 172, 146)]
 SIDE = [(214, 208, 196), (190, 196, 196), (176, 164, 146), (222, 218, 210), (150, 160, 166), (198, 182, 150)]; GLASS = [(92, 116, 134), (104, 122, 130), (84, 104, 124)]
+# Finishes for named places, approximate. Kinds: 0 house, 1 brick, 2 stone or concrete, 3 glass, 4 low box, 5 plain masonry, 6 parking deck, 7 metal panel
+STYLE = [(re.compile(a, re.I), k, c) for a, k, c in [
+    ('CHI Health Center Omaha', 7, (208, 212, 214)), ('Charles Schwab Field', 5, (158, 104, 82)), ('Kiewit Luminarium', 7, (226, 228, 226)), ('Joslyn Art', 5, (216, 184, 170)),
+    ('Holland Performing', 5, (218, 210, 194)), ('Durham Museum', 5, (226, 214, 190)), ('Central High', 2, (206, 196, 174)), ('County Courthouse', 2, (208, 202, 188)), ('Civic Center', 2, (200, 192, 178)),
+    ('Zorinsky', 2, (188, 172, 152)), ('Hruska', 2, (214, 204, 186)), ('State Office Building', 2, (196, 186, 170)), ('^Gallup', 1, (170, 114, 88)), ('Hilton Omaha', 2, (208, 190, 162)), ('Steelhouse', 7, (62, 64, 68)),
+    ('KANEKO|Hot Shops|Bemis|Mastercraft|Brickline|Car Barn', 1, (152, 88, 66)), ('Orpheum', 1, (178, 130, 98)), ('Rose Blumkin', 5, (192, 142, 98)), ('The Brandeis', 2, (222, 212, 192)), ('Kiewit Plaza$', 2, (214, 210, 202)),
+    ('Riverfront Place Tower', 2, (202, 180, 154)), ('BLUEBARN|Blue Barn', 7, (134, 80, 52)), ('Federal Reserve', 2, (206, 192, 170)), ('World.Herald', 2, (196, 184, 166)), ('Union Pacific Center', 3, (96, 122, 132)),
+    ('First National Tech|First National Bank', 2, (190, 178, 162)), ('Woodmen', 2, (206, 202, 194)), ('Mutual of Omaha H', 3, (120, 146, 164)), ('United of Omaha|^Mutual of Omaha$', 2, (204, 198, 186)), ('Magnolia', 1, (182, 138, 108)),
+    ('Conagra', 1, (166, 108, 84)), ('Marriott|Capitol District Ap|Hyatt Place', 2, (176, 160, 142)), ('Creighton|Harper Center|Criss|Hixson|Rigge|Reinert|Skutt|Graves|Opus|Brandeis Hall', 1, (160, 100, 78)),
+    ('Garage|Parking|Ramp|Capitol$', 6, (188, 184, 176)), ('Casino', 2, (202, 184, 156)), ('Storage|Stripping|Pipe|Manufacturing|Distribution|Cintas|Car Lot|Midtown Doors', 7, (196, 194, 188))]]
 def hexcol(s):
     m = re.fullmatch(r'#?([0-9a-fA-F]{6})', s or ''); return tuple(int(m[1][i:i + 2], 16) for i in (0, 2, 4)) if m else None
 chunks = collections.defaultdict(lambda: dict(wall=Buf(), roof=Buf(), hwall=Buf(), hroof=Buf(), tree=[]))
@@ -178,7 +188,7 @@ def walls(buf, ring, z0, z1, col, kind, seed, zt=None):
     att = np.zeros((n * 4, 8), 'float64'); att[:, 0] = np.stack([st * 0, L, st * 0, L], -1).ravel(); att[:, 1] = np.tile([-4, -4, z1 - z0, z1 - z0], n)
     att[:, 2] = np.repeat(L, 4); att[:, 3] = z1 - z0; att[:, 4:7] = col; att[:, 7] = kind * 32 + seed % 32
     buf.add(v, att, quads(n))
-tops = []; skipped = 0; heights = collections.Counter()
+styled = collections.Counter(); ntier = nspire = 0; tops = []; skipped = 0; heights = collections.Counter()
 for p, t in solid:
     p = p.simplify(.25); 
     if p.is_empty or p.geom_type != 'Polygon' or p.area < 12: continue
@@ -195,17 +205,18 @@ for p, t in solid:
     if not h and num(t.get('building:levels')): h, src = num(t['building:levels']) * 3.4 + 1, 'levels'
     house = typ in ('house', 'detached', 'residential', 'garage', 'shed', 'semidetached_house', 'hut', 'garages') or (typ == 'yes' and p.area < 260 and (h or 5) < 10)
     if not h: h, src = (5.5 if house else 7), 'guess'
-    heights[src] += 1; tops.append((z0 + h, p)); zb = z0 + num(t.get('min_height')); z1 = z0 + h; sd = seedof(p); c = chunks[k]
+    heights[src] += 1; slot = len(tops); tops.append((z0 + h, p)); zb = z0 + num(t.get('min_height')); z1 = z0 + h; sd = seedof(p); c = chunks[k]
     col = hexcol(t.get('building:colour'))
     if house: kind, base = 0, SIDE[sd % 6] if sd % 3 else BRICK[sd % 5]
     elif h > 60 or 'glass' in t.get('building:material', ''): kind, base = (3, GLASS[sd % 3]) if ('glass' in t.get('building:material', 'glass')) and sd % 3 else (2, STONE[sd % 5])
     elif p.area > 2500 and h < 14: kind, base = 4, STONE[sd % 5]
     else: kind, base = (1, BRICK[sd % 5]) if sd % 5 < 3 else (2, STONE[sd % 5])
     n = t.get('name', '')
-    if 'First National' in n: kind, col = 2, (188, 176, 160)
-    if 'Woodmen' in n: kind, col = 2, (206, 202, 194)
-    if 'Mutual of Omaha H' in n: kind, col = 3, (120, 146, 164)
-    if 'Union Pacific Center' in n: kind, col = 3, (96, 122, 132)
+    if typ in ('parking', 'garages') and p.area > 500: kind, base = 6, (188, 184, 176)
+    if typ in ('warehouse', 'industrial', 'hangar') or (typ == 'yes' and p.area > 7000): kind, base = 7, [(196, 194, 188), (178, 170, 154), (206, 204, 200)][sd % 3]
+    if typ in ('church', 'cathedral', 'chapel'): kind, base = 5, BRICK[sd % 5] if sd % 2 else STONE[sd % 5]
+    for rx, k_, c_ in STYLE:
+        if n and rx.search(n): kind, col = k_, c_; styled[n] += 1; break
     base = col or base
     W, R = (c['hwall'], c['hroof']) if house else (c['wall'], c['roof'])
     mr = p.minimum_rotated_rectangle
@@ -220,14 +231,39 @@ for p, t in solid:
         R.add(local(rp[:, 0], rp[:, 1], rz), np.concatenate([uv(k, rp[:, 0], rp[:, 1]), np.full((8, 1), -1.)], 1), [0, 1, 2, 0, 2, 3, 4, 5, 7, 4, 7, 6])
         gp = np.array([q4[1], q4[2], mb, q4[3], q4[0], ma]); att = np.zeros((6, 8)); att[:, 4:7] = base; att[:, 7] = sd % 32; att[:, 2] = 1; att[:, 3] = 1; att[:, 1] = 1
         W.add(local(gp[:, 0], gp[:, 1], [ze, ze, zr] * 2), att, [0, 1, 2, 3, 4, 5]); continue
+    # real massing: raised parts of the roof become their own blocks
+    tiers = []; scan = m.shape == w.shape and lid is not None and src in ('lidar', 'tag') and not house and p.area > 420 and m.sum() > 90 and not t.get('min_height') and (src == 'lidar' or lid > h * .45)
+    if scan:
+        def raised(mask, lo, depth):
+            hi = ndi.binary_opening(mask & (w > lo + 4.2), iterations=1); lab, cnt = ndi.label(hi)
+            for q in range(1, cnt + 1):
+                r = lab == q
+                if r.sum() < 28: continue
+                zt = float(np.percentile(w[r], 45 if depth < 2 else 60)); g = [shape(a) for a, v in shapes(r.astype('uint8'), r, transform=from_origin(B[0] + c0 * HR, B[3] - r0 * HR, HR, HR)) if v]
+                for a in flat(unary_union(g).buffer(1.2, join_style=2).buffer(-1, join_style=2).simplify(2.2).intersection(p)):
+                    if a.area > 110: tiers.append((Polygon(a.exterior if a.exterior.is_ccw else a.exterior.coords[::-1]), lo, zt))
+                if depth < 2: raised(r, zt, depth + 1)
+        lo = max(3.2, float(np.percentile(w[m], 22))); raised(m, lo, 0)
+        if tiers and max(a.area for a, _, _ in tiers) > .8 * p.area: big_ = max(tiers, key=lambda q: q[0].area); lo = big_[2]; tiers = [q for q in tiers if q is not big_ and q[1] >= lo - 1]
+        if tiers:
+            if src == 'tag': k9 = h / max(q[2] for q in tiers); tiers = [(a, u * k9 if u > lo else u, v * k9) for a, u, v in tiers]
+            z1 = z0 + lo; tops[slot] = (z1, p); ntier += len(tiers)
+            for a, u, v in tiers:
+                walls(W, a.exterior.coords, z0 + u + 4, z0 + v + .7, base, kind if v - u > 5 or kind in (6, 7) else 5, sd); v2 = np.asarray(a.exterior.coords)[:-1, :2]; ix = earcut.triangulate_float64(v2, np.array([len(v2)], 'uint32'))
+                R.add(local(v2[:, 0], v2[:, 1], np.full(len(v2), z0 + v)), np.concatenate([uv(k, v2[:, 0], v2[:, 1]), np.full((len(v2), 1), -1. if v < 38 else float(min(200, max(70, np.mean(base) * .8))))], 1), ix); tops.append((z0 + v, a))
+    if typ in ('church', 'cathedral') and lid and m.shape == w.shape:
+        pkv = float(np.max(np.where(m, w, 0)))
+        if lid + 6 < pkv < 80:                       # steeple where the scan peaks
+            rr, cc = np.unravel_index(np.argmax(np.where(m, w, 0)), w.shape); x, y = B[0] + (c0 + cc + .5) * HR, B[3] - (r0 + rr + .5) * HR; f = max(pkv * .62, lid); sq = np.array([[x - 2.4, y - 2.4], [x + 2.4, y - 2.4], [x + 2.4, y + 2.4], [x - 2.4, y + 2.4]])
+            walls(W, np.vstack([sq, sq[:1]]), z0 + 4, z0 + f, base, 5, sd); a = np.vstack([sq, [[x, y]]]); R.add(local(a[:, 0], a[:, 1], np.array([z0 + f] * 4 + [z0 + pkv + 2])), np.concatenate([a * 0, np.full((5, 1), 92.)], 1), [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]); nspire += 1
     for ring in [p.exterior, *p.interiors]: walls(W, ring.coords, zb, z1 + (0 if house else .8), base, kind, sd)
     rings = [np.asarray(r.coords)[:-1, :2] for r in [p.exterior, *p.interiors]]; v2 = np.vstack(rings); idx = earcut.triangulate_float64(v2, np.cumsum([len(r) for r in rings]).astype('uint32'))
-    grey = -1. if h < 38 else float(min(200, max(70, np.mean(base) * .8)))       # tall roofs lean in the photo, so paint them
+    grey = -1. if z1 - z0 < 38 else float(min(200, max(70, np.mean(base) * .8)))       # tall roofs lean in the photo, so paint them
     R.add(local(v2[:, 0], v2[:, 1], np.full(len(v2), z1)), np.concatenate([uv(k, v2[:, 0], v2[:, 1]), np.full((len(v2), 1), grey)], 1), idx)
-    if h > 24 and p.area > 350:                                                   # plant room on the roof
+    if h > 24 and p.area > 350 and not tiers and kind not in (5, 6, 7):                                                   # plant room on the roof
         core = affinity.scale(mr, .42, .42)
         if core.within(p): r = core.exterior.coords if core.exterior.is_ccw else core.exterior.coords[::-1]; walls(W, r, z1 + 3.9, z1 + 4.2, tuple(np.array(base) * .8), 5, sd); v2 = np.asarray(r)[:-1]; R.add(local(v2[:, 0], v2[:, 1], np.full(4, z1 + 4.2)), np.concatenate([uv(k, v2[:, 0], v2[:, 1]), np.full((4, 1), 120.)], 1), [0, 1, 2, 0, 2, 3])
-REP['heights'] = dict(heights); REP['outside'] = skipped
+REP['tiers'], REP['spires'], REP['styled'] = ntier, nspire, dict(styled); REP['heights'] = dict(heights); REP['outside'] = skipped
 
 # bridges: decks at the scanned height, textured from the photo
 nb = 0
