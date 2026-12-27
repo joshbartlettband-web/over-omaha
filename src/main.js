@@ -110,7 +110,7 @@ function makeWing(side) {
 { const g = new THREE.SphereGeometry(1, 24, 16), p = g.attributes.position, col = [], a = new THREE.Color('#5b3c28'), b = new THREE.Color('#c39a6c'), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { c.copy(a).lerp(b, clamp(p.getY(i) * .6 + .4, 0, 1)); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.scale(.17, .09, .42);
-  const body = new THREE.Mesh(g, wingMat); body.position.set(0, -.45, -.16); rig.add(body); }
+  const body = new THREE.Mesh(g, wingMat); body.position.set(0, -.45, -.16); rig.add(body); wingMat.userData.body = body; }
 const wings = [makeWing(-1), makeWing(1)];
 
 /* ---------- comfort vignette and cloud fade ---------- */
@@ -397,6 +397,8 @@ function frame(now) {
   flap(dt);
   rig.rotation.y = Math.PI - S.heading * rad;
   if (!xr) { if (nubs.mouse == null) { look.x = damp(look.x, 0, 1.5, dt); look.y = damp(look.y, 0, 1.5, dt); } camera.rotation.set(S.flying ? look.y - .1 : -.12, look.x, 0, 'YXZ'); camera.position.set(0, 0, 0); }
+  const show = S.flying || camera.aspect > 1.3;           // keep feathers off the start page text
+  wingMat.userData.body.visible = show; wings.forEach(w => { w.visible = show; });
   veil.material.uniforms.f.value = S.flying ? S.fade : 0; veil.visible = S.fade > 0 || veil.material.uniforms.v.value > .01;
   rig.updateMatrixWorld();
 
