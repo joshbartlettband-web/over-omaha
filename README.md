@@ -13,3 +13,5 @@ You need a map key: a free Cesium ion access token (https://ion.cesium.com) or a
 `npm test` flies a stand-in city on a simulated phone and Quest 2. It needs Chrome at `/usr/bin/google-chrome`.
 
 City imagery comes from Google Photorealistic 3D Tiles, drawn with three.js and 3d-tiles-renderer.
+
+Time of day, picture settings and haze distance are the `TIMES` and `PICTURE` tables near the top of `src/main.js`.

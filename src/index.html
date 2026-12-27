@@ -24,6 +24,8 @@ button[disabled]{opacity:.5}
 #sendrow{margin-top:14px}#sendrow input{flex:1 1 150px;width:0;min-width:0;margin:0;height:54px;font-size:22px;letter-spacing:.08em}
 #code{font-weight:800;font-size:64px;line-height:1;margin-top:16px;font-variant-numeric:tabular-nums}#code:empty{display:none}
 #pairmsg{margin:10px 0 0;font-weight:600}#pairmsg:empty{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fps{position:absolute;left:10px;top:calc(18px + env(safe-area-inset-top));font-size:13px;font-variant-numeric:tabular-nums}
 #msg{min-height:1.5em;margin:14px 0 0;color:var(--rust);font-weight:600}
 details{margin-top:10px;border-top:1.5px solid var(--line);padding-top:12px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
@@ -40,7 +42,7 @@ a{color:inherit}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="hud" hidden><div id="say"></div><div class="nub"><i></i></div><div class="nub"><i></i></div>
-<div id="bar"><button id="next">Next place</button><button id="quit">Land</button></div><div id="cred"></div></div>
+<div id="bar"><button id="next">Next place</button><button id="quit">Land</button></div><div id="fps"></div><div id="cred"></div></div>
 <main id="start">
 <h1>Over Omaha</h1>
 <p>Glide over the metro as a bird, from Benson to the bluffs. Sit down, put your thumbs on the sticks and go.</p>
@@ -50,6 +52,8 @@ a{color:inherit}
 <div id="sendrow" hidden><label for="codein">Code shown on your phone</label><div class="go"><input id="codein" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123 456"><button id="send">Get key</button></div></div>
 <div id="code" aria-live="polite"></div><p id="pairmsg" role="status"></p></div>
 <label for="place">Start above</label><select id="place"></select>
+<div class="two"><div><label for="time">Time of day</label><select id="time"><option value="golden">Golden hour</option><option value="day">Midday</option><option value="dusk">Dusk</option></select></div>
+<div><label for="pic">Picture</label><select id="pic"><option value="smooth">Smoother</option><option value="sharp">Sharper</option></select></div></div>
 <div class="go"><button id="vr" class="main" hidden>Fly in VR</button><button id="flat">Fly on this screen</button></div>
 <p id="msg" role="status"></p>
 <details><summary>How to get a map key</summary>
@@ -60,7 +64,7 @@ a{color:inherit}
 <li>Open this page in the headset, press Get key from my phone and type that code.</li></ol>
 <p>The key is saved in this browser. It goes to the map service, and to your headset if you send it there.</p></details>
 <details><summary>Controls</summary>
-<ul><li>Right stick: turn, climb and dive</li><li>Left stick: speed up, slow down, slide sideways</li><li>Right trigger: fast. Left trigger: hover</li><li>A or X: next or previous place</li><li>B or Y: show controls</li><li>Click a stick: smooth or stepped turning</li></ul>
-<p>On a phone, drag on the right side to steer and the left side for speed. On a keyboard, use the arrow keys, W, S, A, D and Shift.</p></details>
+<ul><li>Right stick: turn, climb and dive</li><li>Left stick: speed up, slow down, slide sideways</li><li>Right trigger: fast. Left trigger: hover</li><li>A or X: next or previous place</li><li>B: time of day. Y: show controls</li><li>Click the right stick: smooth or stepped turning</li><li>Click the left stick: frame rate</li></ul>
+<p>On a phone, drag on the right side to steer and the left side for speed. On a keyboard, use the arrow keys, W, S, A, D and Shift. T changes the time of day and F shows the frame rate.</p></details>
 </main>
 <script type="module">/*APP*/</script></body></html>
