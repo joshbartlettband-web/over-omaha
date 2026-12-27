@@ -15,18 +15,20 @@ const pubOf = async k => b64(await crypto.subtle.exportKey('raw', k.publicKey));
 const shared = async (mine, theirs) => crypto.subtle.deriveKey({ name: 'ECDH', public: await crypto.subtle.importKey('raw', un64(theirs), CURVE, false, []) }, mine.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 
 // Public MQTT brokers, all used at once so that any one of them is enough.
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://public:public@public.cloud.shiftr.io', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const str = t => { const b = enc.encode(t); return [b.length >> 8, b.length & 255, ...b]; };
 function packet(type, body) { const len = []; let n = body.length; do { len.push(n % 128 + (n > 127 ? 128 : 0)); n = Math.floor(n / 128); } while (n); return new Uint8Array([type, ...len, ...body]); }
 // The small part of MQTT 3.1.1 this needs: connect, subscribe, publish, ping.
 function broker(url, topic, onUp, onMail) {
   let ws, beat, again, dead = false, ready = false;
+  const at = new URL(url), login = at.username ? [...str(at.username), ...str(at.password)] : [];
+  at.username = at.password = '';
   const open = () => {
     if (dead) return; let buf = [];
-    try { ws = new WebSocket(url, 'mqtt'); } catch { return; }
+    try { ws = new WebSocket(at.href, 'mqtt'); } catch { return; }
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 40, ...str('oo' + rnd())]));
+    ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, login.length ? 0xC2 : 2, 0, 40, ...str('oo' + rnd()), ...login]));
     ws.onmessage = e => {
       buf.push(...new Uint8Array(e.data));
       for (;;) {
