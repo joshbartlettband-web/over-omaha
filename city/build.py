@@ -17,24 +17,24 @@ from shapely.strtree import STRtree
 from shapely import affinity
 from PIL import Image
 import pyproj
-pyproj.network.set_network_enabled(True)
 
 HOME = (41.2565, -95.9345, 285.0)
 CH, NX, NY, TEX = 640, 8, 9, 2048               # chunk size in metres, grid, texture pixels
 UTM = 'EPSG:26915'
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); REP = {}
+wgs = pyproj.Transformer.from_crs(26915, 4326, always_xy=True)
 ll = pyproj.Transformer.from_crs(4326, 26915, always_xy=True)
 cx, cy = ll.transform(-95.935, 41.260)
 X0, Y1 = round(cx - NX * CH / 2), round(cy + NY * CH / 2)   # north-west corner
 X1, Y0 = X0 + NX * CH, Y1 - NY * CH
 AREA = box(X0, Y0, X1, Y1)
-to3d = pyproj.Transformer.from_crs('EPSG:26915+5703', 'EPSG:4979', always_xy=True)
+with rasterio.open('/vsicurl/https://cdn.proj.org/us_noaa_g2018u0.tif') as g: GEOID = float(next(g.sample([(HOME[1] % 360 if g.bounds.left >= 0 else HOME[1], HOME[0])]))[0])
 topo = pyproj.Transformer.from_pipeline(f'+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=cart +ellps=WGS84 +step +proj=topocentric +ellps=WGS84 +lat_0={HOME[0]} +lon_0={HOME[1]} +h_0={HOME[2]}')
 def local(x, y, z):
-    lo, la, h = to3d.transform(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float))
+    lo, la = wgs.transform(np.asarray(x, float), np.asarray(y, float)); h = np.asarray(z, float) + GEOID
     e, n, u = topo.transform(lo, la, h)
     return np.stack([-e, u, n], -1)
-REP['geoid_check'] = [float(v) for v in to3d.transform(cx, cy, 300.0)]
+REP['geoid'] = GEOID; REP['origin'] = [cx, cy, X0, Y1]
 
 UA = {'User-Agent': 'over-omaha city builder (github.com/joshbartlettband-web/over-omaha)'}
 def get(u, d=None, h={}):
@@ -44,7 +44,6 @@ def get(u, d=None, h={}):
             print('retry', u[:80], e); time.sleep(15 * (k + 1))
     raise SystemExit('could not fetch ' + u)
 PC = 'https://planetarycomputer.microsoft.com/api/'
-wgs = pyproj.Transformer.from_crs(26915, 4326, always_xy=True)
 def items(col, b, pick=lambda f: True):
     x = [wgs.transform(b[i], b[j]) for i in (0, 2) for j in (1, 3)]
     bb = [min(p[0] for p in x), min(p[1] for p in x), max(p[0] for p in x), max(p[1] for p in x)]
