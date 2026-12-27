@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": { "build": "node build.mjs", "test": "node test/tileset.mjs && node test/run.mjs flat && node test/run.mjs vr" },
-  "dependencies": { "3d-tiles-renderer": "", "three": "" },
-  "devDependencies": { "@gltf-transform/core": "", "@gltf-transform/extensions": "", "draco3d": "", "esbuild": "", "iwer": "", "puppeteer-core": "" }
+  "dependencies": { "3d-tiles-renderer": "0.5.5", "three": "0.188.0" },
+  "devDependencies": { "@gltf-transform/core": "4.5.1", "@gltf-transform/extensions": "4.5.1", "draco3d": "1.5.9", "esbuild": "0.28.2", "iwer": "2.10.0", "puppeteer-core": "26.3.0" }
 }
