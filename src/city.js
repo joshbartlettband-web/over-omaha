@@ -40,12 +40,16 @@ export function createCity({ scene, renderer, G, AIR }) {
       vec2 sz=kind<.5?vec2(.16,.22):kind<1.5?vec2(.27,.31):kind<2.5?vec2(.33,.27):vec2(.46,.4);
       float fx=max(fwidth(x),1e-4),fy=max(fwidth(y),1e-4),win=span(x,sz.x,fx)*span(y,sz.y,fy);
       win*=step(0.,q.y)*smoothstep(0.,.25,q.w-q.y-.7);if(kind>3.5)win*=kind<4.5&&q.y>q.w-3.2?.5:0.;if(q.z<bay*.6)win=0.;
+      float deck=step(5.5,kind)*step(kind,6.5),metal=step(6.5,kind),yd=(q.y-.3)/3.2,fd=max(fwidth(yd),1e-4);
+      if(deck>.5)win=span(yd,.24,fd)*step(.3,q.y)*smoothstep(0.,.2,q.w-q.y-1.)*(1.-.8*span(q.x/9.,.03,max(fwidth(q.x/9.),1e-4)));
       float sun=max(dot(n,uSun),0.),sky=.5+.5*n.y;vec2 cell=floor(vec2(x,y));float near=1.-smoothstep(.4,1.2,max(fx,fy)),h=mix(.5,hash(cell+seed*7.),near);
       base*=1.+.05*(hash(floor(q.xy*vec2(1.6,4.)))-.5)*near;base*=1.-.12*smoothstep(3.,0.,q.y)*step(.5,kind);
+      base*=1.-metal*.13*span(q.x/1.2,.12,max(fwidth(q.x/1.2),1e-4));
       vec3 c=base*(.56+.16*sky+(.42+uLit)*sun);
       vec3 r=reflect(view,n);float f=.18+.6*pow(1.-abs(dot(view,n)),3.);vec3 glass=vec3(.03,.045,.06)+base*(kind>2.5?.35:.05);
       glass=mix(glass,mix(horizon(r),uZen,clamp(r.y*1.6,0.,1.)),f);glass+=uGlow*.8*pow(max(dot(r,uSun),0.),24.)*near;
       float on=smoothstep(.62-.12*step(2.5,kind),.7,h)*uNight;if(near<.99)on=mix(.45*uNight,on,near);
+      if(deck>.5){glass=vec3(.035,.032,.03);on=.4*uNight;h=.2;}
       c=mix(c,glass+vec3(1.,.66,.3)*on*(.7+h),win);gl_FragColor=vec4(finish(c,on*win),1.);`);
 
   const blob = new THREE.IcosahedronGeometry(1, 0);
