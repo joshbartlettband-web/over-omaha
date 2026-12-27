@@ -14,7 +14,7 @@ from rasterio.transform import from_origin
 from rasterio.features import rasterize
 from scipy import ndimage as ndi
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
-from shapely.ops import polygonize, unary_union
+from shapely.ops import polygonize, unary_union, linemerge, snap
 from shapely.strtree import STRtree
 from shapely import affinity
 from PIL import Image
@@ -129,15 +129,22 @@ for p, t in B_:
 solid += P_
 REP['buildings'] = [len(B_), len(P_), len(solid), len(water), len(bridges)]
 
+foot = rasterize([(p.buffer(5), 1) for p, _ in solid], dtm.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
+def fill(a, hole):                                    # interpolate across holes, coarse to fine
+    if min(a.shape) < 8 or not hole.any(): return np.where(hole, np.nanmean(np.where(hole, np.nan, a)) if (~hole).any() else 300, a)
+    h, w = a.shape; H, W = h // 2, w // 2; ok = ~hole[:H * 2, :W * 2]; v = np.where(ok, a[:H * 2, :W * 2], 0); n = ok.reshape(H, 2, W, 2).sum((1, 3)); m = v.reshape(H, 2, W, 2).sum((1, 3)) / np.maximum(n, 1)
+    c = fill(m, n == 0); up = ndi.map_coordinates(c, np.mgrid[0:h, 0:w] / 2 - .25, order=1, mode='nearest'); return np.where(hole, up, a)
+top = np.where(HAVE, dsm, np.nan); dtm = fill(dtm, foot); smooth = ndi.gaussian_filter(dtm, 2); hag = np.where(HAVE, top - dtm, 0)
+
 # ---------- aerial photo ----------
 RES = CH / TEX; PB = (X0, Y0, X1, Y1)
 naip = newest(items('naip', PB)); REP['naip'] = [f['id'] for f, _ in naip[:6]]
 photo = mosaic(naip, 'image', PB, RES, [1, 2, 3, 4], Resampling.cubic, nod=0, dt='uint8')
 rgb = photo[:3]; NS = 4; n4, r4 = photo[3, ::NS, ::NS].astype('float32'), rgb[0, ::NS, ::NS].astype('float32'); ndvi = (n4 - r4) / (n4 + r4 + 1); del n4, r4
-s = rgb[:, ::16, ::16].reshape(3, -1); lo, hi = np.percentile(s, 1, 1), np.percentile(s, 99.3, 1); REP['levels'] = [lo.tolist(), hi.tolist()]
+s = rgb[:, ::16, ::16].reshape(3, -1); lo, hi = np.percentile(s, 1, 1), np.percentile(s, 99.85, 1); REP['levels'] = [lo.tolist(), hi.tolist()]
 def grade(a, lo=lo, hi=hi):
-    a = np.clip((a - (lo * .85)[:, None, None]) / (hi - lo * .85)[:, None, None], 0, 1) ** .92
-    g = a.mean(0, keepdims=True); return np.clip((g + (a - g) * 1.22) * 255, 0, 255).astype('uint8').transpose(1, 2, 0)
+    a = np.clip((a - (lo * .85)[:, None, None]) / (hi - lo * .85)[:, None, None], 0, 1) ** 1.12
+    g = a.mean(0, keepdims=True); return np.clip((g + (a - g) * 1.3) * 255, 0, 255).astype('uint8').transpose(1, 2, 0)
 jobs = []; pool = ThreadPoolExecutor(4)
 def ktx(img, name, q=170): jobs.append(pool.submit(ktx1, img.copy(), name, q))
 def ktx1(img, name, q):
@@ -225,6 +232,11 @@ REP['heights'] = dict(heights); REP['outside'] = skipped
 # bridges: decks at the scanned height, textured from the photo
 nb = 0
 W_ = {'motorway': 14, 'motorway_link': 7, 'trunk': 14, 'primary': 13, 'secondary': 12, 'tertiary': 11, 'residential': 9, 'unclassified': 9, 'service': 6, 'footway': 4, 'cycleway': 4, 'path': 4, 'pedestrian': 6}
+KB = [l for l, t in bridges if 'Kerrey' in t.get('name', '')]
+if KB:
+    j = linemerge([snap(l, unary_union([k for k in KB if k is not l]), 1.5) for l in KB]) if len(KB) > 1 else KB[0]; j = max(j.geoms, key=lambda g: g.length) if hasattr(j, 'geoms') else j
+    kt = next(t for l, t in bridges if 'Kerrey' in t.get('name', '')); bridges = [(l, t) for l, t in bridges if 'Kerrey' not in t.get('name', '')] + [(j, kt)]
+PY = [m[2] for m in misc if m[1].get('bridge:support') == 'pylon' and m[2]]
 bw = unary_union([p.buffer(0) for p in water]) if water else Polygon()
 kerrey = None
 for l, t in bridges:
@@ -252,10 +264,11 @@ cables = []
 if kerrey:
     l = kerrey[0]; over = l.intersection(bw); over = max(over.geoms, key=lambda g: g.length) if hasattr(over, 'geoms') and len(over.geoms) else over
     a, b = (l.project(Point(over.coords[0])), l.project(Point(over.coords[-1]))) if not over.is_empty and over.geom_type == 'LineString' else (l.length * .3, l.length * .7)
-    a, b = sorted((a, b)); mid = (a + b) / 2; span = min(154, (b - a) * .9); zw = float(at(smooth, *l.interpolate(mid).coords[0])); dz = zw + 17
+    if len(PY) >= 2: a, b = sorted(l.project(Point(q)) for q in PY[:2]); pyl = sorted((np.array(q) for q in PY[:2]), key=lambda q: l.project(Point(q)))
+    a, b = sorted((a, b)); mid = (a + b) / 2; span = b - a if len(PY) >= 2 else min(154, (b - a) * .9); zw = float(at(smooth, *l.interpolate(mid).coords[0])); dz = zw + 17
     k = key(*l.interpolate(mid).coords[0]); REP['bridge'] = [l.length, a, b, zw]
     for s, sg in ((mid - span / 2, 1), (mid + span / 2, -1)):
-        p0 = np.array(l.interpolate(s).coords[0]); q0 = np.array(l.interpolate(s + 5).coords[0]); d = (q0 - p0) / np.hypot(*(q0 - p0)); nn = np.array([-d[1], d[0]]); base = p0 + nn * 5 * sg; top = base + nn * 0 - d * 0; H = 64
+        p0 = np.array(l.interpolate(s).coords[0]); q0 = np.array(l.interpolate(s + 5).coords[0]); d = (q0 - p0) / np.hypot(*(q0 - p0)); nn = np.array([-d[1], d[0]]); base = pyl[0 if sg > 0 else 1] if len(PY) >= 2 else p0 + nn * 5 * sg; top = base + nn * 0 - d * 0; H = 64
         r = Point(base).buffer(2.2, 2).exterior.coords; walls(chunks[k]['wall'], r if Polygon(r).exterior.is_ccw else r[::-1], zw, zw + H, (214, 214, 212), 5, 1)
         for off in np.linspace(-span * .48, span * .48, 21):
             if abs(off) < 6: continue
@@ -263,14 +276,14 @@ if kerrey:
 REP['bridges'] = nb
 
 # trees from the height scan, where the photo is green
-occ = rasterize([(p.buffer(2.5), 1) for p, _ in solid], hag.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
+occ = rasterize([(p.buffer(2.5), 1) for p, _ in solid] + [(l.buffer(9), 1) for l, _ in bridges] + [(p, 1) for p in water], hag.shape, transform=from_origin(B[0], B[3], HR, HR)).astype(bool)
 nd = np.zeros(hag.shape); st = int(HR / RES); r_ = int(PAD / HR); sub = ndi.uniform_filter(ndvi, 3); yy, xx = np.mgrid[0:int(NY * CH / HR), 0:int(NX * CH / HR)]
 nd[r_:r_ + yy.shape[0], r_:r_ + xx.shape[1]] = sub[np.minimum((yy * HR / RES / NS + 1).astype(int), sub.shape[0] - 1), np.minimum((xx * HR / RES / NS + 1).astype(int), sub.shape[1] - 1)]
 canopy = np.where((hag > 3) & (hag < 32) & ~occ & (nd > .08), hag, 0); pk = (canopy == ndi.maximum_filter(canopy, 5)) & (canopy > 3.5)
 rr, cc = np.nonzero(pk); nt = 0
 for r, c in zip(rr, cc):
     x, y = B[0] + (c + .5) * HR, B[3] - (r + .5) * HR; k = key(x, y)
-    if k: chunks[k]['tree'].append((x, y, float(smooth[r, c]), float(canopy[r, c]), *np.clip(colour(Point(x, y)), 20, 160))); nt += 1
+    if k: chunks[k]['tree'].append((x, y, float(smooth[r, c]), float(canopy[r, c]), *np.clip(np.minimum(colour(Point(x, y)), 120) * .45 + np.array([58, 74, 38]) * .55, 20, 130))); nt += 1
 REP['trees'] = nt
 
 def pack(name, arrays, extra):
