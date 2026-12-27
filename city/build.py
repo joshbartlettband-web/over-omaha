@@ -58,12 +58,12 @@ def items(col, b, pick=lambda f: True):
     tok = json.loads(get(PC + 'sas/v1/token/' + col))['token']
     return [(f, tok) for f in r if pick(f)]
 os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_MAX_RETRY='5', GDAL_HTTP_RETRY_DELAY='3', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif', GDAL_CACHEMAX='1500')
-def mosaic(its, asset, b, res, bands, rs, nod=None, dt='float32'):
+def mosaic(its, asset, b, res, bands, rs, nod=None, dt='float32', small=False):
     w, h = round((b[2] - b[0]) / res), round((b[3] - b[1]) / res)
     out = np.full((len(bands), h, w), np.nan if dt == 'float32' else 90, dt); done = np.zeros((h, w), bool); T = from_origin(b[0], b[3], res, res); STEP = 4096
     for f, tok in its:
         if done.all(): break
-        with rasterio.open('/vsicurl/' + f['assets'][asset]['href'] + '?' + tok) as s, WarpedVRT(s, crs=UTM, transform=T, width=w, height=h, resampling=rs, add_alpha=s.nodata is None, nodata=s.nodata) as v:
+        with rasterio.open('/vsicurl/' + f['assets'][asset]['href'] + '?' + tok, **({'overview_level': 2 if f['properties'].get('gsd', 1) < .5 else 1} if small else {})) as s, WarpedVRT(s, crs=UTM, transform=T, width=w, height=h, resampling=rs, add_alpha=s.nodata is None, nodata=s.nodata) as v:
             for r in range(0, h, STEP):
                 for c in range(0, w, STEP):
                     W = Window(c, r, min(STEP, w - c), min(STEP, h - r)); D = done[r:r + W.height, c:c + W.width]
@@ -309,7 +309,7 @@ el = mosaic(it2, 'data', BB, 32, [1], Resampling.bilinear)[0]; el[np.isnan(el)] 
 for j in range(BN):
     for i in range(BN):
         b = (bx + i * BS, by - (j + 1) * BS, bx + (i + 1) * BS, by - j * BS); hit = [q for q in yrs if box(*q[0]['bbox']).intersects(box(*(lambda w: (min(w[0][0], w[2][0]), min(w[0][1], w[1][1]), max(w[1][0], w[3][0]), max(w[2][1], w[3][1])))([wgs.transform(x, y) for y in (b[1], b[3]) for x in (b[0], b[2])])))]
-        ph = mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0, dt='uint8'); ktx(grade(ph.astype('float32')), f'far_{i}_{j}', 140)
+        ph = mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0, dt='uint8', small=True); ktx(grade(ph.astype('float32')), f'far_{i}_{j}', 140)
         g = np.linspace(0, 1, 33); u, v = np.meshgrid(g, g); x, y = bx + (i + u) * BS, by - (j + v) * BS; z = ndi.map_coordinates(el, [((by - y) / 32 - .5).ravel(), ((x - bx) / 32 - .5).ravel()], order=1, mode='nearest')
         inside = ((x > X0 + 5) & (x < X1 - 5) & (y > Y0 + 5) & (y < Y1 - 5)).ravel(); z = z - 6 - inside * 30; back.append(local(x.ravel(), y.ravel(), z).round(1).ravel().tolist())
 # lookup table of ground and roof heights, 4 m per cell
