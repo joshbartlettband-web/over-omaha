@@ -5,6 +5,7 @@ Buildings, water and bridges: OpenStreetMap contributors (ODbL). No Google conte
 Output coordinates match the simulator: x west, y up, z north, metres from HOME.
 """
 import json, os, re, sys, math, gzip, subprocess, urllib.request, urllib.parse, time, collections
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np, rasterio, mapbox_earcut as earcut
 from rasterio.vrt import WarpedVRT
 from rasterio.windows import Window
@@ -137,8 +138,10 @@ s = rgb[:, ::16, ::16].reshape(3, -1); lo, hi = np.percentile(s, 1, 1), np.perce
 def grade(a, lo=lo, hi=hi):
     a = np.clip((a - (lo * .85)[:, None, None]) / (hi - lo * .85)[:, None, None], 0, 1) ** .92
     g = a.mean(0, keepdims=True); return np.clip((g + (a - g) * 1.22) * 255, 0, 255).astype('uint8').transpose(1, 2, 0)
-def ktx(img, name, q=170):
-    Image.fromarray(img).save('/tmp/t.png'); subprocess.run(['toktx', '--t2', '--encode', 'etc1s', '--clevel', '2', '--qlevel', str(q), '--genmipmap', '--assign_oetf', 'srgb', '--assign_primaries', 'bt709', f'{OUT}/{name}.ktx2', '/tmp/t.png'], check=True)
+jobs = []; pool = ThreadPoolExecutor(4)
+def ktx(img, name, q=170): jobs.append(pool.submit(ktx1, img.copy(), name, q))
+def ktx1(img, name, q):
+    Image.fromarray(img).save(f'/tmp/{name}.png', compress_level=1); subprocess.run(['toktx', '--t2', '--encode', 'etc1s', '--threads', '1', '--clevel', '1', '--qlevel', str(q), '--genmipmap', '--assign_oetf', 'srgb', '--assign_primaries', 'bt709', f'{OUT}/{name}.ktx2', f'/tmp/{name}.png'], check=True); os.remove(f'/tmp/{name}.png')
 view = np.concatenate([grade(rgb[:, r:r + TEX].astype('float32')) for r in range(0, rgb.shape[1], TEX)]); del photo, rgb
 print('photo ready', flush=True)
 Image.fromarray(view[::8, ::8]).save('/tmp/preview.jpg', quality=85)
@@ -168,7 +171,7 @@ def walls(buf, ring, z0, z1, col, kind, seed, zt=None):
     att = np.zeros((n * 4, 8), 'float64'); att[:, 0] = np.stack([st * 0, L, st * 0, L], -1).ravel(); att[:, 1] = np.tile([-4, -4, z1 - z0, z1 - z0], n)
     att[:, 2] = np.repeat(L, 4); att[:, 3] = z1 - z0; att[:, 4:7] = col; att[:, 7] = kind * 32 + seed % 32
     buf.add(v, att, quads(n))
-skipped = 0; heights = collections.Counter()
+tops = []; skipped = 0; heights = collections.Counter()
 for p, t in solid:
     p = p.simplify(.25); 
     if p.is_empty or p.geom_type != 'Polygon' or p.area < 12: continue
@@ -185,7 +188,7 @@ for p, t in solid:
     if not h and num(t.get('building:levels')): h, src = num(t['building:levels']) * 3.4 + 1, 'levels'
     house = typ in ('house', 'detached', 'residential', 'garage', 'shed', 'semidetached_house', 'hut', 'garages') or (typ == 'yes' and p.area < 260 and (h or 5) < 10)
     if not h: h, src = (5.5 if house else 7), 'guess'
-    heights[src] += 1; zb = z0 + num(t.get('min_height')); z1 = z0 + h; sd = seedof(p); c = chunks[k]
+    heights[src] += 1; tops.append((z0 + h, p)); zb = z0 + num(t.get('min_height')); z1 = z0 + h; sd = seedof(p); c = chunks[k]
     col = hexcol(t.get('building:colour'))
     if house: kind, base = 0, SIDE[sd % 6] if sd % 3 else BRICK[sd % 5]
     elif h > 60 or 'glass' in t.get('building:material', ''): kind, base = (3, GLASS[sd % 3]) if ('glass' in t.get('building:material', 'glass')) and sd % 3 else (2, STONE[sd % 5])
@@ -309,7 +312,12 @@ for j in range(BN):
         ph = mosaic(hit, 'image', b, BS / BT, [1, 2, 3], Resampling.average, nod=0, dt='uint8'); ktx(grade(ph.astype('float32')), f'far_{i}_{j}', 140)
         g = np.linspace(0, 1, 33); u, v = np.meshgrid(g, g); x, y = bx + (i + u) * BS, by - (j + v) * BS; z = ndi.map_coordinates(el, [((by - y) / 32 - .5).ravel(), ((x - bx) / 32 - .5).ravel()], order=1, mode='nearest')
         inside = ((x > X0 + 5) & (x < X1 - 5) & (y > Y0 + 5) & (y < Y1 - 5)).ravel(); z = z - 6 - inside * 30; back.append(local(x.ravel(), y.ravel(), z).round(1).ravel().tolist())
+# lookup table of ground and roof heights, 4 m per cell
+hw, hh = NX * CH // 4, NY * CH // 4; xx, yy = np.meshgrid(X0 + 2 + np.arange(hw) * 4., Y1 - 2 - np.arange(hh) * 4.); hm = at(smooth, xx.ravel(), yy.ravel()).reshape(hh, hw)
+tops.sort(key=lambda q: q[0]); hm = np.maximum(hm, rasterize([(p, z) for z, p in tops], hm.shape, transform=from_origin(X0, Y1, 4, 4), fill=0, all_touched=True, dtype='float32'))
+hm = local(xx.ravel(), yy.ravel(), hm.ravel())[:, 1]; hm = np.round((hm + 100) * 10).clip(0, 65535).astype('uint16')
 C = local([X0, X1, X1, X0], [Y1, Y1, Y0, Y0], [300] * 4)
-pack('extra', {**({'wp': np.vstack(WV).astype('float32'), 'wi': np.concatenate(WI).astype('uint32')} if nw else {}), 'fp': np.array(back, 'float32'), 'cp': np.array(cables, 'float32').ravel()}, {})
-json.dump({'chunks': idx, 'q': Q, 'size': CH, 'corners': C[:, [0, 2]].round(1).tolist(), 'far': BN, 'photo': 'USDA NAIP ' + str(naip[0][0]['properties'].get('datetime'))[:4]}, open(f'{OUT}/index.json', 'w'))
+pack('extra', {'hm': hm, **({'wp': np.vstack(WV).astype('float32'), 'wi': np.concatenate(WI).astype('uint32')} if nw else {}), 'fp': np.array(back, 'float32'), 'cp': np.array(cables, 'float32').ravel()}, {})
+for q in jobs: q.result()
+json.dump({'hm': [hw, hh], 'chunks': idx, 'q': Q, 'size': CH, 'corners': C[:, [0, 2]].round(1).tolist(), 'far': BN, 'photo': 'USDA NAIP ' + str(naip[0][0]['properties'].get('datetime'))[:4]}, open(f'{OUT}/index.json', 'w'))
 REP['bytes'] = sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)); json.dump(REP, open('/tmp/report.json', 'w'), indent=1, default=str)
